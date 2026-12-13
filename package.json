@@ -1,0 +1,19 @@
+{
+  "name": "fustechhub",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FUSTECHHub student platform",
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "dev:platform": "pnpm --filter @fustechhub/platform dev",
+    "dev:campusly-ai": "pnpm --filter @fustechhub/campusly-ai dev",
+    "dev:marketplace": "pnpm --filter @fustechhub/marketplace dev",
+    "build": "pnpm --filter @fustechhub/platform --filter @fustechhub/campusly-ai --filter @fustechhub/marketplace build",
+    "typecheck": "pnpm -r typecheck",
+    "campusly:test": "node --experimental-strip-types --no-warnings scripts/campusly-api-test.ts",
+    "campusly:logic-test": "node --experimental-strip-types --no-warnings --test scripts/campusly-logic-test.ts"
+  },
+  "devDependencies": {
+    "supabase": "^3.5.0"
+  }
+}

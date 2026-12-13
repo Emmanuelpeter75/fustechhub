@@ -1,0 +1,9 @@
+{
+  "name": "FUSTECHHub",
+  "short_name": "FUSTECHHub",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": []
+}

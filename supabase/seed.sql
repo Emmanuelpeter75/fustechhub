@@ -1,0 +1,2 @@
+-- Development seed data only.
+-- Do not add permanent fake student profiles or listings here.

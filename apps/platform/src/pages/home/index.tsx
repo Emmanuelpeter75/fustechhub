@@ -1,0 +1,23 @@
+import { AboutSection } from './AboutSection';
+import { AccommodationSection } from './AccommodationSection';
+import { CampusMapSection } from './CampusMapSection';
+import { HeroSection } from './HeroSection';
+import { LatestUpdatesSection } from './LatestUpdatesSection';
+import { MarketplaceSection } from './MarketplaceSection';
+import { ResumptionGuideLink } from './ResumptionGuideLink';
+import { StudentsSection } from './StudentsSection';
+
+export default function HomePage() {
+  return (
+    <div className="flex flex-col gap-10">
+      <HeroSection />
+      <ResumptionGuideLink />
+      <LatestUpdatesSection />
+      <StudentsSection />
+      <AboutSection />
+      <AccommodationSection />
+      <CampusMapSection />
+      <MarketplaceSection />
+    </div>
+  );
+}

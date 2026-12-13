@@ -1,0 +1,2 @@
+-- FUSTECHHub initial migration.
+-- Tables are added in the backend tasks, one migration per change.
