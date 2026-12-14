@@ -45,6 +45,11 @@ export function AccommodationLayout() {
           <p className="font-body text-body-sm text-light-on-primary-container text-pretty">
             Disclaimer: FUSTECHHub is an independent digital platform created for students of the Federal University of Science and Technology, Epe (FUSTECH). It is not an official university website.
           </p>
+          <nav aria-label="Legal" className="flex gap-4 font-label text-label-md text-light-on-primary">
+            <Link to="/contact" className="hover:underline">Contact</Link>
+            <Link to="/privacy" className="hover:underline">Privacy</Link>
+            <Link to="/terms" className="hover:underline">Terms</Link>
+          </nav>
           <p className="font-label text-label-md text-sky-bright">Your Campus. Your People. Your Community.</p>
         </div>
       </footer>

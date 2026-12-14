@@ -22,6 +22,9 @@ import AgentDeleteListingPage from '../pages/agent/AgentDeleteListingPage';
 import AgentSettingsPage from '../pages/agent/AgentSettingsPage';
 import UpdatesPage from '../pages/updates';
 import CampusMapPage from '../pages/campus-map';
+import PrivacyPage from '../pages/legal/PrivacyPage';
+import TermsPage from '../pages/legal/TermsPage';
+import ContactPage from '../pages/legal/ContactPage';
 import CampuslyPage from '../pages/campusly';
 import SettingsPage from '../pages/settings';
 import { RequireAdmin } from '../pages/admin/RequireAdmin';
@@ -79,6 +82,9 @@ export const router = createBrowserRouter([
     children: [
       { path: '/accommodation', element: <AccommodationPage /> },
       { path: '/accommodation/:propertyId', element: <PropertyDetailsPage /> },
+      { path: '/privacy', element: <PrivacyPage /> },
+      { path: '/terms', element: <TermsPage /> },
+      { path: '/contact', element: <ContactPage /> },
     ],
   },
   {

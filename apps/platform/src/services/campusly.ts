@@ -4,7 +4,8 @@ import { resizeListingPhoto } from '../lib/resizeImage';
 // Talks to the "campusly-chat" Edge Function. No AI key is ever used in the browser:
 // the browser only sends the student's own sign-in token.
 
-export const MAX_FILE_BYTES = 4 * 1024 * 1024;
+/** The server enforces the real limit (an admin setting). This is only the default until the page learns it. */
+export const DEFAULT_MAX_UPLOAD_MB = 4;
 const ACCEPTED = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 
 export interface PreparedAttachment {
@@ -42,6 +43,10 @@ export interface ChatMeta {
 export interface Quota {
   used: number;
   limit: number;
+  /** false when an administrator has switched Campusly AI off. */
+  enabled?: boolean;
+  maintenance?: string | null;
+  maxUploadMb?: number;
 }
 
 export interface HistoryTurn {
@@ -65,7 +70,7 @@ function fileToBase64(file: Blob): Promise<string> {
 }
 
 /** Checks the file, shrinks photos, and returns something ready to send. Nothing is uploaded here. */
-export async function prepareAttachment(file: File): Promise<PreparedAttachment> {
+export async function prepareAttachment(file: File, maxMb: number = DEFAULT_MAX_UPLOAD_MB): Promise<PreparedAttachment> {
   if (!ACCEPTED.includes(file.type)) throw new Error('Attach a JPG, PNG, WebP or PDF file.');
   const isImage = file.type.startsWith('image/');
   let toSend: File = file;
@@ -76,7 +81,7 @@ export async function prepareAttachment(file: File): Promise<PreparedAttachment>
       throw new Error('That image could not be prepared. Please try another one.');
     }
   }
-  if (toSend.size > MAX_FILE_BYTES) throw new Error(`That file is too large. The limit is ${MAX_FILE_BYTES / 1024 / 1024} MB.`);
+  if (toSend.size > maxMb * 1024 * 1024) throw new Error(`That file is too large. The limit is ${maxMb} MB.`);
   return {
     name: file.name,
     mime: toSend.type || file.type,

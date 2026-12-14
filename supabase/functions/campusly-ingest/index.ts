@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
-import { ingestWebsite, syncFustechhub, type RunSummary, type SourceRow } from '../_shared/campusly/ingest.ts';
+import { addWebsitePage, diagnoseWebsite, ingestWebsite, syncFustechhub, type RunSummary, type SourceRow } from '../_shared/campusly/ingest.ts';
 
 // Knowledge-base ingestion. Callable by:
 //   * a signed-in administrator (admin page buttons), or
@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
   }
   if (!allowed) return json({ error: 'Not allowed.' }, 403);
 
-  let input: { action?: string; slug?: string; base_url?: string; enabled?: boolean; max_pages?: number } = {};
+  let input: { action?: string; slug?: string; url?: string; base_url?: string; enabled?: boolean; max_pages?: number } = {};
   try {
     input = await req.json();
   } catch {
@@ -71,6 +71,28 @@ Deno.serve(async (req) => {
       case 'status': {
         const { data } = await service.rpc('kb_stats');
         return json({ sources: data });
+      }
+      case 'diagnose': {
+        const { data } = await service.from('kb_sources').select('base_url').eq('slug', input.slug ?? 'fustech-website').maybeSingle();
+        if (!data?.base_url) return json({ error: 'Set the website address first.' }, 400);
+        return json(await diagnoseWebsite(data.base_url));
+      }
+      case 'add_page': {
+        const all = await sources();
+        const source = all.find((s) => s.slug === (input.slug ?? 'fustech-website'));
+        if (!source) return json({ error: 'That source is not available.' }, 404);
+        if (typeof input.url !== 'string') return json({ error: 'Enter the page address.' }, 400);
+        try {
+          return json({ added: await addWebsitePage(service, source, input.url.trim()) });
+        } catch (error) {
+          return json({ error: (error as Error).message.slice(0, 200) }, 400);
+        }
+      }
+      case 'documents': {
+        const { data: src } = await service.from('kb_sources').select('id').eq('slug', input.slug ?? 'fustech-website').maybeSingle();
+        if (!src) return json({ error: 'That source is not available.' }, 404);
+        const { data } = await service.from('kb_documents').select('title,url,status,error,published_at,retrieved_at').eq('source_id', src.id).order('retrieved_at', { ascending: false }).limit(60);
+        return json({ documents: data ?? [] });
       }
       case 'set_source': {
         const patch: Record<string, unknown> = {};

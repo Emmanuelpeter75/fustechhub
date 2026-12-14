@@ -114,7 +114,7 @@ export default function CampuslyPage() {
 
   function send(text: string) {
     const message = text.trim();
-    if ((!message && !attachment) || busy || limitReached) return;
+    if ((!message && !attachment) || busy || blocked) return;
     const finalMessage = message || 'Please explain this attached file.';
     const history: HistoryTurn[] = turns
       .filter((t): t is UserTurn | (AssistantTurn & { state: 'done' }) => t.role === 'user' || (t.role === 'assistant' && t.state === 'done' && !!t.text))
@@ -138,7 +138,7 @@ export default function CampuslyPage() {
     if (!file) return;
     setAttachError(null);
     try {
-      setAttachment(await prepareAttachment(file));
+      setAttachment(await prepareAttachment(file, quota?.maxUploadMb));
     } catch (error) {
       setAttachment(null);
       setAttachError((error as Error).message);
@@ -160,6 +160,8 @@ export default function CampuslyPage() {
   const started = turns.length > 0;
   const left = quota ? Math.max(quota.limit - quota.used, 0) : null;
   const limitReached = left === 0;
+  const maintenance = quota?.enabled === false ? quota.maintenance || 'Campusly AI is temporarily unavailable.' : null;
+  const blocked = limitReached || maintenance !== null;
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col">
@@ -172,6 +174,16 @@ export default function CampuslyPage() {
           <span>Back to Home</span>
         </Link>
       </div>
+
+      {maintenance ? (
+        <div role="status" className="mb-4 flex items-start gap-2.5 rounded-2xl bg-light-error-container p-4 text-light-on-error-container">
+          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">construction</span>
+          <div className="flex flex-col gap-0.5">
+            <span className="font-label text-label-md">Campusly AI is under maintenance</span>
+            <p className="font-body text-body-sm">{maintenance}</p>
+          </div>
+        </div>
+      ) : null}
 
       {!started ? (
         <section className="flex flex-1 flex-col justify-center gap-5 py-4">
@@ -267,20 +279,22 @@ export default function CampuslyPage() {
             value={input}
             maxLength={2000}
             onChange={(e) => setInput(e.target.value)}
-            disabled={limitReached}
-            placeholder={limitReached ? 'Daily limit reached' : 'Ask Campusly anything...'}
+            disabled={blocked}
+            placeholder={maintenance ? 'Campusly AI is under maintenance' : limitReached ? 'Daily limit reached' : 'Ask Campusly anything...'}
             className="flex-1 border-0 bg-transparent p-0 text-body-md text-light-on-surface placeholder:text-light-outline focus:outline-none focus:ring-0"
           />
           <button
             type="submit"
-            disabled={busy || limitReached || (!input.trim() && !attachment)}
+            disabled={busy || blocked || (!input.trim() && !attachment)}
             aria-label="Send message"
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-electric-blue text-light-on-primary disabled:opacity-50"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_upward</span>
           </button>
         </form>
-        {quota ? (
+        {maintenance ? (
+          <p role="status" className="px-1 text-center font-body text-body-sm text-light-error">Chat is paused until maintenance ends.</p>
+        ) : quota ? (
           <p role="status" className={`px-1 text-center font-body text-body-sm ${limitReached ? 'text-light-error' : 'text-light-on-surface-variant'}`}>
             {limitReached
               ? `You have used all ${quota.limit} questions for today. Campusly AI will be available again tomorrow.`

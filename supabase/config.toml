@@ -32,6 +32,9 @@ verify_jwt = false
 [functions.campusly-admin-test]
 verify_jwt = false
 
+[functions.campusly-admin]
+verify_jwt = false
+
 [functions.media-upload-url]
 verify_jwt = false
 

@@ -475,3 +475,131 @@ async function removeMissing(db: Db, sourceId: string, keep: Set<string>): Promi
   if (gone.length) await db.from('kb_documents').delete().in('id', gone);
   return gone.length;
 }
+
+// ---------------------------------------------------------------- diagnosis (no embedding, nothing stored)
+export interface DiagStep {
+  name: string;
+  ok: boolean;
+  detail: string;
+}
+
+const BLOCK_HINT = /just a moment|cf-chl|attention required|access denied|captcha|enable javascript/i;
+
+/** Looks at the website the same way the crawler does and explains what it finds. Reads at most about 8 pages. */
+export async function diagnoseWebsite(baseUrl: string): Promise<{ steps: DiagStep[]; samples: string[] }> {
+  const steps: DiagStep[] = [];
+  const found = new Map<string, string | undefined>();
+  const origin = new URL(baseUrl).origin;
+  const host = new URL(baseUrl).hostname;
+  const say = (name: string, ok: boolean, detail: string) => steps.push({ name, ok, detail });
+
+  // 1. Home page
+  let homeHtml = '';
+  try {
+    const r = await fetchText(baseUrl);
+    homeHtml = r.text;
+    const text = htmlToText(r.text);
+    const links = extractLinks(r.text, baseUrl).filter((u) => isCrawlable(u, host));
+    const blocked = !r.ok && [401, 403, 429, 503].includes(r.status);
+    if (blocked || (r.ok && BLOCK_HINT.test(r.text.slice(0, 4000)) && text.text.length < 400)) {
+      say('Home page', false, `The site answered ${r.status} and looks like it blocks automatic readers (bot protection). Campusly cannot read it while that is on.`);
+    } else if (!r.ok) {
+      say('Home page', false, `The site answered with error ${r.status}.`);
+    } else if (text.text.length < 120) {
+      say('Home page', false, `Loaded, but only ${text.text.length} readable characters. The site is probably built with JavaScript, which a simple reader cannot see.`);
+    } else {
+      say('Home page', true, `Loaded (${r.status}). ${text.text.length} readable characters, title "${text.title || 'none'}", ${links.length} links on the same site.`);
+    }
+    for (const link of links) found.set(link, undefined);
+  } catch (error) {
+    say('Home page', false, `Could not be reached: ${(error as Error).message}. Check the address.`);
+  }
+
+  // 2. robots.txt
+  let robots = parseRobots('');
+  try {
+    const r = await fetchText(`${origin}/robots.txt`);
+    if (r.ok) {
+      robots = parseRobots(r.text);
+      const everything = !robots.allowed('/');
+      say('robots.txt', !everything, everything ? 'The site asks automatic readers to stay out of every page. Campusly respects that and will read nothing.' : `Found. Pages are allowed for Campusly. ${robots.sitemaps.length} sitemap(s) listed.`);
+    } else {
+      say('robots.txt', true, `Not found (${r.status}). That is fine: public pages are read politely.`);
+    }
+  } catch {
+    say('robots.txt', true, 'Could not be fetched. Continuing with public pages only.');
+  }
+
+  // 3. Sitemaps
+  let sitemapPages = 0;
+  const maps = [...new Set([...robots.sitemaps, `${origin}/sitemap.xml`, `${origin}/wp-sitemap.xml`, `${origin}/sitemap_index.xml`])].slice(0, 4);
+  for (const map of maps) {
+    try {
+      const r = await fetchText(map);
+      if (!r.ok) continue;
+      const parsed = parseSitemap(r.text);
+      sitemapPages += parsed.pages.length;
+      for (const p of parsed.pages) found.set(p, parsed.dates[p]);
+      for (const child of parsed.sitemaps.slice(0, 2)) {
+        try {
+          const c = await fetchText(child);
+          if (c.ok) {
+            const cp = parseSitemap(c.text);
+            sitemapPages += cp.pages.length;
+            for (const p of cp.pages) found.set(p, cp.dates[p]);
+          }
+        } catch { /* ignore */ }
+      }
+    } catch { /* ignore */ }
+  }
+  say('Sitemap', sitemapPages > 0, sitemapPages > 0 ? `Found ${sitemapPages} pages listed in the sitemap.` : 'No sitemap found. Campusly falls back to links on the home page.');
+
+  // 4. Feed
+  for (const feedPath of ['/feed', '/rss.xml', '/atom.xml']) {
+    try {
+      const r = await fetchText(`${origin}${feedPath}`);
+      if (r.ok && /<(rss|feed)/i.test(r.text)) {
+        const items = parseFeed(r.text);
+        for (const item of items) found.set(item.url, item.date);
+        say('News feed', true, `Found ${feedPath} with ${items.length} items.`);
+        break;
+      }
+    } catch { /* next */ }
+  }
+
+  // 5. One sample page
+  const candidates = [...found.keys()].filter((u) => isCrawlable(u, host) && robots.allowed(new URL(u).pathname));
+  const sample = candidates.find((u) => u.replace(/\/$/, '') !== origin);
+  if (sample) {
+    try {
+      await sleep(PAGE_DELAY_MS);
+      const r = await fetchText(sample);
+      const t = htmlToText(r.text);
+      say('Sample page', r.ok && t.text.length >= 120, r.ok ? `${sample} gave ${t.text.length} readable characters, title "${t.title || 'none'}"${t.published ? `, dated ${t.published.slice(0, 10)}` : ''}.` : `${sample} answered ${r.status}.`);
+    } catch (error) {
+      say('Sample page', false, `${sample} could not be read: ${(error as Error).message}`);
+    }
+  } else if (homeHtml) {
+    say('Sample page', false, 'No pages were found to read. The home page has no usable links.');
+  }
+
+  say('Summary', candidates.length > 0, candidates.length > 0 ? `Campusly can see about ${candidates.length} page(s) to read.` : 'Campusly found no pages it is allowed to read.');
+  return { steps, samples: candidates.slice(0, 10) };
+}
+
+/** Reads ONE public page the admin chose (for example the admissions page) and stores it. */
+export async function addWebsitePage(db: Db, source: SourceRow, pageUrl: string): Promise<{ outcome: Outcome; title: string; characters: number }> {
+  if (!source.base_url) throw new Error('Set the website address first.');
+  const base = new URL(source.base_url);
+  const target = new URL(pageUrl);
+  target.hash = '';
+  if (!isCrawlable(target.toString(), base.hostname)) throw new Error('That address is not on the official website, or is a login or file page.');
+  const robots = await fetchText(`${base.origin}/robots.txt`).then((r) => (r.ok ? parseRobots(r.text) : parseRobots(''))).catch(() => parseRobots(''));
+  if (!robots.allowed(target.pathname)) throw new Error('The website asks automatic readers not to read that page.');
+  const page = await fetchText(target.toString());
+  if (!page.ok) throw new Error(`The page answered with error ${page.status}.`);
+  const parsed = htmlToText(page.text);
+  if (parsed.text.length < 120) throw new Error('That page has too little readable text (it may need JavaScript).');
+  const outcome = await storeDocument(db, source, { url: target.toString(), title: parsed.title, text: parsed.text, category: 'website', publishedAt: parsed.published });
+  return { outcome, title: parsed.title, characters: parsed.text.length };
+}

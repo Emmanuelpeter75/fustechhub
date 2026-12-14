@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { LIMITS } from '../_shared/campusly/config.ts';
+import { loadSettings } from '../_shared/campusly/settings.ts';
 import { AllProvidersFailed, streamChat, type ChatMessage } from '../_shared/campusly/chat.ts';
 import { TrailerFilter, buildSystemPrompt, findUpdateCandidates, isSmallTalk, retrievePassages, searchLabel, updateScope, type Passage } from '../_shared/campusly/rag.ts';
 
@@ -67,9 +68,19 @@ Deno.serve(async (req) => {
   const service = createClient(url, serviceKey);
 
   // The page asks how many questions are left without using one up.
+  const settings = await loadSettings(service);
   if (body.action === 'quota') {
-    return json({ used: Math.min(await usedToday(service, userData.user.id), LIMITS.perDay), limit: LIMITS.perDay });
+    return json({
+      used: Math.min(await usedToday(service, userData.user.id), settings.daily_limit),
+      limit: settings.daily_limit,
+      enabled: settings.enabled,
+      maintenance: settings.enabled ? null : settings.maintenance_message,
+      maxUploadMb: settings.max_upload_mb,
+    });
   }
+
+  // Switched off by an administrator.
+  if (!settings.enabled) return json({ error: settings.maintenance_message, maintenance: true }, 503);
 
   const message = typeof body.message === 'string' ? body.message.trim() : '';
   if (!message || message.length > LIMITS.maxMessageChars) {
@@ -84,8 +95,8 @@ Deno.serve(async (req) => {
     }
     const isPdf = a.mime === 'application/pdf';
     if (!isPdf && !IMAGE_MIMES.includes(a.mime)) return json({ error: 'Attach a JPG, PNG, WebP or PDF file.' }, 400);
-    const limit = isPdf ? LIMITS.maxPdfBytes : LIMITS.maxImageBytes;
-    if (approxBytes(a.base64) > limit) return json({ error: `The file is too large. The limit is ${Math.round(limit / 1048576)} MB.` }, 413);
+    const limit = settings.max_upload_mb * 1024 * 1024;
+    if (approxBytes(a.base64) > limit) return json({ error: `The file is too large. The limit is ${settings.max_upload_mb} MB.` }, 413);
     attachment = { mime: a.mime, name: typeof a.name === 'string' ? a.name.slice(0, 120) : undefined, base64: a.base64 };
   }
 
@@ -102,23 +113,32 @@ Deno.serve(async (req) => {
   const { data: allowed } = await service.rpc('campusly_rate_check', {
     p_user: userData.user.id,
     p_per_minute: LIMITS.perMinute,
-    p_per_day: LIMITS.perDay,
+    p_per_day: settings.daily_limit,
   });
   if (allowed === false) {
     const used = await usedToday(service, userData.user.id);
-    if (used > LIMITS.perDay) {
+    if (used > settings.daily_limit) {
       return json({
-        error: `You have used all ${LIMITS.perDay} questions for today. Campusly AI will be available again tomorrow.`,
-        quota: { used: LIMITS.perDay, limit: LIMITS.perDay },
+        error: `You have used all ${settings.daily_limit} questions for today. Campusly AI will be available again tomorrow.`,
+        quota: { used: settings.daily_limit, limit: settings.daily_limit },
       }, 429);
     }
     return json({ error: 'You are sending messages quickly. Please wait a moment and try again.' }, 429);
   }
-  const quota = { used: Math.min(await usedToday(service, userData.user.id), LIMITS.perDay), limit: LIMITS.perDay };
+  const quota = { used: Math.min(await usedToday(service, userData.user.id), settings.daily_limit), limit: settings.daily_limit };
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       const send = (event: string, data: unknown) => controller.enqueue(sse(event, data));
+      // Which AI service answered, and which failed. Counts only; no text is recorded.
+      const tally = new Map<string, { answered: number; failed: number }>();
+      const note = (provider: string, outcome: string) => {
+        if (outcome.startsWith('skipped_')) return;
+        const row = tally.get(provider) ?? { answered: 0, failed: 0 };
+        if (outcome === 'answered') row.answered += 1;
+        else row.failed += 1;
+        tally.set(provider, row);
+      };
       try {
         const smallTalk = !attachment && isSmallTalk(message);
         const scope = smallTalk ? null : updateScope(message);
@@ -164,7 +184,10 @@ Deno.serve(async (req) => {
         let answered = false;
         for await (const event of streamChat(chat, { vision: Boolean(current.images), pdf: Boolean(current.pdf) }, {
           // Logs only provider names and outcomes. Never text, files or keys.
-          onAttempt: (a) => console.log(`campusly provider=${a.provider} outcome=${a.outcome}${a.ms ? ` ms=${a.ms}` : ''}`),
+          onAttempt: (a) => {
+            note(a.provider, a.outcome);
+            console.log(`campusly provider=${a.provider} outcome=${a.outcome}${a.ms ? ` ms=${a.ms}` : ''}`);
+          },
         })) {
           if (event.type !== 'delta') continue;
           const out = filter.push(event.text);
@@ -198,6 +221,9 @@ Deno.serve(async (req) => {
           send('error', { code: 'failed', message: 'Something went wrong while answering. Please try again.' });
         }
       } finally {
+        for (const [provider, row] of tally) {
+          await service.rpc('campusly_log_usage', { p_provider: provider, p_answered: row.answered, p_failed: row.failed }).then(() => {}, () => {});
+        }
         try { controller.close(); } catch { /* already closed */ }
       }
     },
