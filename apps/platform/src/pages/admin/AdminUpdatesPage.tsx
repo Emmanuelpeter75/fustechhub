@@ -4,7 +4,7 @@ import { ConfirmDialog } from '../../components/Modal';
 import { UpdateEditor } from '../../components/updates/UpdateEditor';
 import { useAsyncData } from '../../hooks/useAsyncData';
 import { cardClass, formatDate, inputClass, primaryButton } from '../../lib/ui';
-import { deleteUpdate, fetchUpdates, PUBLISHER_LABEL, type UpdateItem } from '../../services/updates';
+import { deleteUpdate, fetchUpdates, PUBLISHER_LABEL, setUpdatePinned, type UpdateItem } from '../../services/updates';
 
 const loadAll = () => fetchUpdates();
 
@@ -44,7 +44,10 @@ export default function AdminUpdatesPage() {
       {data?.map((item) => (
         <article key={item.id} className={`${cardClass} flex flex-col gap-3`}>
           <div>
-            <h3 className="font-label text-label-lg text-light-primary">{item.title}</h3>
+            <h3 className="flex items-center gap-1.5 font-label text-label-lg text-light-primary">
+              {item.is_pinned ? <span className="material-symbols-outlined text-[16px] text-electric-blue" aria-label="Pinned">push_pin</span> : null}
+              {item.title}
+            </h3>
             <p className="font-body text-body-sm text-light-on-surface-variant">
               <span className="rounded-full bg-sky-tint px-2 py-0.5 font-label text-label-sm text-electric-blue">{PUBLISHER_LABEL[item.publisher_role]}</span>
               {' '}{item.publisher_name}{item.publisher_department ? ` · ${item.publisher_department}` : ''} · {formatDate(item.created_at)}
@@ -56,10 +59,14 @@ export default function AdminUpdatesPage() {
             onChange={(e) => {
               if (e.target.value === 'edit') setEditing(item);
               if (e.target.value === 'delete') { setDeleteError(null); setDeleting(item); }
+              if (e.target.value === 'pin') {
+                setUpdatePinned(item.id, !item.is_pinned).then(reload).catch((c) => window.alert(c instanceof Error ? c.message : 'Could not change the pin.'));
+              }
             }}
             className={inputClass}
           >
             <option value="">Actions</option>
+            <option value="pin">{item.is_pinned ? 'Unpin update' : 'Pin to top of Updates'}</option>
             <option value="edit">Edit</option>
             <option value="delete">Delete</option>
           </select>

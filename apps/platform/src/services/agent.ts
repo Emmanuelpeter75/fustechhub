@@ -1,4 +1,5 @@
 import { db, supabase } from '@fustechhub/shared';
+import { notifyAdminOfListing } from './notifyFunctions';
 import { resizeListingPhoto } from '../lib/resizeImage';
 import { MAX_VIDEO_MB, MAX_VIDEO_SECONDS } from '../lib/accommodation';
 import { uploadMedia } from './media';
@@ -88,6 +89,8 @@ export async function signInAgent(email: string, password: string): Promise<Agen
     throw new Error('Incorrect email or password.');
   }
   try {
+    const { data: status } = await db.rpc('agent_account_status');
+    if (status === 'suspended') throw new Error('Your agent account has been suspended. Please contact the admin.');
     return await loadAgentAccount();
   } catch (caught) {
     await supabase.auth.signOut();
@@ -178,20 +181,23 @@ export async function fetchAgentOverview(): Promise<AgentOverview> {
 }
 
 export async function submitListing(fields: ListingFields): Promise<void> {
-  const { error } = await db.rpc('agent_submit_listing', { p_listing: fields });
+  const { data, error } = await db.rpc('agent_submit_listing', { p_listing: fields });
   if (error) dbError(error);
+  if (typeof data === 'string') void notifyAdminOfListing('submitted', data);
 }
 
 /** Returns 'updated' (a listing that was never published) or 'requested' (needs admin approval). */
 export async function requestListingEdit(id: string, fields: ListingFields): Promise<'updated' | 'requested'> {
   const { data, error } = await db.rpc('agent_request_edit', { p_listing_id: id, p_listing: fields });
   if (error) dbError(error);
+  void notifyAdminOfListing('edited', id);
   return data as 'updated' | 'requested';
 }
 
 export async function requestListingDeletion(id: string): Promise<void> {
   const { error } = await db.rpc('agent_request_deletion', { p_listing_id: id });
   if (error) dbError(error);
+  void notifyAdminOfListing('deleted', id);
 }
 
 export async function uploadListingPhoto(file: File, onProgress?: (percent: number) => void): Promise<string> {

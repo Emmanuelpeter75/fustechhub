@@ -1,4 +1,5 @@
 // apps/platform/src/pages/student-profile/StudentProfilePage.tsx (new)
+import { ShareButton } from '../../components/ShareButton';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useSession } from '../../hooks/useSession';
@@ -197,6 +198,11 @@ export default function StudentProfilePage() {
             )}
           </div>
 
+          <ShareButton
+            url={`${window.location.origin}/students/${studentId}`}
+            title={`${student.name} on FUSTECHHub`}
+            className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-primary"
+          />
           <div className="flex flex-col items-center gap-0.5">
             <h1 className="font-headline text-headline-md text-light-primary">{student.name}</h1>
             {student.username && (

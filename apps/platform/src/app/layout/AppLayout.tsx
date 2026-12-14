@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { BottomNav, NavDrawer, SiteFooter, TopBar, type RenderLink } from '@fustechhub/ui';
 import { NotificationsPanel, type NotificationItem } from '../../components/notifications/NotificationsPanel';
+import { AppPrompts } from '../../components/pwa/AppPrompts';
 import { useHodAccess } from '../../hooks/useHodAccess';
 import { useMyProfile } from '../../hooks/useMyProfile';
 import { useUpdateNotifications } from '../../hooks/useUpdateNotifications';
@@ -99,6 +100,8 @@ export function AppLayout() {
 
       {/* Bottom padding keeps the footer text clear of the floating nav bar on mobile only. */}
       {isChat ? null : <SiteFooter links={footerLinks} className="pb-28 md:pb-10" renderLink={renderAppLink} />}
+
+      <AppPrompts />
 
       <NotificationsPanel isOpen={isNotificationsOpen} onClose={closeNotifications} notifications={notifications} onClearAll={clearAll} />
 

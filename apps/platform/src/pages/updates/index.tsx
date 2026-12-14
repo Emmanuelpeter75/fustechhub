@@ -5,6 +5,7 @@ import { useAsyncData } from '../../hooks/useAsyncData';
 import { useSignedUrls } from '../../hooks/useSignedUrls';
 import { CATEGORY_LABEL, categoryOf, type UpdateCategory } from '../../lib/updateCategory';
 import { previewText, RichText } from '../../lib/richText';
+import { ShareButton } from '../../components/ShareButton';
 import { fetchUpdates, PUBLISHER_LABEL, type UpdateItem } from '../../services/updates';
 
 type Tab = 'all' | UpdateCategory;
@@ -76,6 +77,9 @@ export default function UpdatesPage() {
             <Icon name="arrow_back" className="text-[18px]" />
             <span>Back to Updates</span>
           </button>
+          {(
+            <ShareButton url={`${window.location.origin}/share/u/${reading.id}`} title={reading.title} label="Share" className="ml-2 inline-flex items-center gap-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2 font-label text-label-md text-light-primary" />
+          )}
         </div>
 
         <article className="flex flex-col overflow-hidden rounded-2xl border border-light-outline-variant bg-light-surface-container-lowest">
@@ -119,7 +123,10 @@ export default function UpdatesPage() {
     );
   }
 
-  const items = (data ?? []).filter((item) => tab === 'all' || categoryOf(item) === tab);
+  // Pinned updates stay first (newest pin first). Unpinning returns an update to its normal place.
+  const items = (data ?? [])
+    .filter((item) => tab === 'all' || categoryOf(item) === tab)
+    .sort((a, b) => Number(b.is_pinned) - Number(a.is_pinned));
   const activeTab = TABS.find((t) => t.id === tab)!;
 
   return (

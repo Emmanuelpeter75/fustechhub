@@ -14,6 +14,7 @@ export interface UpdateItem {
   publisher_department: string | null;
   created_at: string;
   updated_at: string;
+  is_pinned: boolean;
 }
 
 export interface UpdateInput {
@@ -57,9 +58,21 @@ export async function fetchUpdates(publisherId?: string, limit?: number): Promis
 }
 
 // The database assigns the publisher, so the caller never sends it.
-export async function createUpdate(input: UpdateInput): Promise<void> {
-  const { error } = await db.from('updates').insert(toRow(input));
+export async function createUpdate(input: UpdateInput): Promise<string> {
+  const { data, error } = await db.from('updates').insert(toRow(input)).select('id').single();
   if (error) throw new Error(readable(error.message));
+  return (data as { id: string }).id;
+}
+
+export async function fetchPinnedUpdates(): Promise<UpdateItem[]> {
+  const { data, error } = await db.from('updates').select('*').eq('is_pinned', true).order('pinned_at', { ascending: false });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as UpdateItem[];
+}
+
+export async function setUpdatePinned(id: string, pinned: boolean): Promise<void> {
+  const { error } = await db.rpc('admin_set_update_pinned', { p_update_id: id, p_pinned: pinned });
+  if (error) throw new Error(error.message.includes('up to 3') ? error.message : 'The pin could not be changed. Please try again.');
 }
 
 export async function editUpdate(id: string, input: UpdateInput): Promise<void> {

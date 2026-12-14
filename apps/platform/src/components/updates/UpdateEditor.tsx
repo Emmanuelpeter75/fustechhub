@@ -5,6 +5,7 @@ import { useSignedUrls } from '../../hooks/useSignedUrls';
 import { resizeCover } from '../../lib/resizeImage';
 import { errorClass, inputClass, labelClass, primaryButton, secondaryButton } from '../../lib/ui';
 import { uploadMedia } from '../../services/media';
+import { notifyStudentsOfUpdate } from '../../services/notifyFunctions';
 import { createUpdate, editUpdate, type UpdateItem } from '../../services/updates';
 
 const ADMIN_PRESETS = [
@@ -111,7 +112,7 @@ export function UpdateEditor({ mode, initial, onSaved, onCancel }: UpdateEditorP
       };
 
       if (initial) await editUpdate(initial.id, input);
-      else await createUpdate(input);
+      else void notifyStudentsOfUpdate(await createUpdate(input));
       onSaved();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'The update could not be saved.');

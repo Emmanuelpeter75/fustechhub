@@ -43,3 +43,15 @@ verify_jwt = false
 
 [functions.hod-invite]
 verify_jwt = false
+
+[functions.agent-notify]
+verify_jwt = false
+
+[functions.notify-update]
+verify_jwt = false
+
+[functions.share-update]
+verify_jwt = false
+
+[functions.share-image]
+verify_jwt = false

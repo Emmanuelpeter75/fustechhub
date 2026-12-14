@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMyProfile } from '../../hooks/useMyProfile';
 import { notifyProfileChanged } from '../../lib/profileEvents';
+import { ShareButton } from '../../components/ShareButton';
 import { setAnonymousMode, setWhatsappVisible, signOutUser } from '../../services/account';
 import { AccountDetails } from './components/AccountDetails';
 import { EditProfileForm } from './components/EditProfileForm';
@@ -116,9 +117,16 @@ export default function MyProfilePage() {
     <div className="mx-auto flex w-full max-w-xl flex-col gap-8 pb-8">
       {/* My Profile: always the owner's real information */}
       <section aria-labelledby="profile-heading" className="flex flex-col gap-5">
-        <h1 id="profile-heading" className="font-headline text-headline-lg-mobile text-light-primary">
-          My Profile
-        </h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 id="profile-heading" className="font-headline text-headline-lg-mobile text-light-primary">
+            My Profile
+          </h1>
+          <ShareButton
+            url={`${window.location.origin}/students/${session.user.id}`}
+            title="My FUSTECHHub profile"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-primary"
+          />
+        </div>
 
         <div className={`${card} flex flex-col gap-4 p-5`}>
           <div className="flex items-center gap-4">

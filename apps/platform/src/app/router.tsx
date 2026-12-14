@@ -22,6 +22,7 @@ import AgentDeleteListingPage from '../pages/agent/AgentDeleteListingPage';
 import AgentSettingsPage from '../pages/agent/AgentSettingsPage';
 import UpdatesPage from '../pages/updates';
 import CampusMapPage from '../pages/campus-map';
+import AdminAgentsPage from '../pages/admin/AdminAgentsPage';
 import PrivacyPage from '../pages/legal/PrivacyPage';
 import TermsPage from '../pages/legal/TermsPage';
 import ContactPage from '../pages/legal/ContactPage';
@@ -101,6 +102,7 @@ export const router = createBrowserRouter([
       { path: 'campusly', element: <AdminCampuslyPage /> },
       { path: 'accommodation', element: <AdminAccommodationPage /> },
       { path: 'hod', element: <AdminHodPage /> },
+      { path: 'agents', element: <AdminAgentsPage /> },
       { path: 'settings', element: <AdminSettingsPage /> },
     ],
   },
