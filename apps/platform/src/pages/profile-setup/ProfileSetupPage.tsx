@@ -1,4 +1,5 @@
 // apps/platform/src/pages/profile-setup/ProfileSetupPage.tsx (new)
+import { useDraftState, clearDrafts } from '../../hooks/useDraftState';
 import { useEffect, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AuthShell, { AuthNotice } from '../../components/auth/AuthShell';
@@ -70,17 +71,17 @@ export default function ProfileSetupPage() {
   const [isComplete, setIsComplete] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [username, setUsername] = useState('');
+  const [username, setUsername] = useDraftState('profile-setup:username', '');
   const [usernameStatus, setUsernameStatus] = useState<UsernameStatus>('idle');
-  const [faculty, setFaculty] = useState('');
-  const [department, setDepartment] = useState('');
-  const [level, setLevel] = useState('');
-  const [gender, setGender] = useState('');
-  const [bio, setBio] = useState('');
-  const [countryCode, setCountryCode] = useState<string>('+234');
-  const [whatsapp, setWhatsapp] = useState('');
-  const [hobbies, setHobbies] = useState<string[]>([]);
-  const [hobbyInput, setHobbyInput] = useState('');
+  const [faculty, setFaculty] = useDraftState('profile-setup:faculty', '');
+  const [department, setDepartment] = useDraftState('profile-setup:department', '');
+  const [level, setLevel] = useDraftState('profile-setup:level', '');
+  const [gender, setGender] = useDraftState('profile-setup:gender', '');
+  const [bio, setBio] = useDraftState('profile-setup:bio', '');
+  const [countryCode, setCountryCode] = useDraftState<string>('profile-setup:countryCode', '+234');
+  const [whatsapp, setWhatsapp] = useDraftState('profile-setup:whatsapp', '');
+  const [hobbies, setHobbies] = useDraftState<string[]>('profile-setup:hobbies', []);
+  const [hobbyInput, setHobbyInput] = useDraftState('profile-setup:hobbyInput', '');
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -257,6 +258,7 @@ export default function ProfileSetupPage() {
         whatsappNumber,
       });
 
+      clearDrafts("profile-setup");
       setIsComplete(true);
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');

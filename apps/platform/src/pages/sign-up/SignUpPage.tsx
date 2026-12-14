@@ -1,3 +1,4 @@
+import { useDraftState } from '../../hooks/useDraftState';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AuthShell, { AuthNotice } from '../../components/auth/AuthShell';
@@ -21,13 +22,13 @@ const headerRight = (
 export default function SignUpPage() {
   const navigate = useNavigate();
 
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
+  const [fullName, setFullName] = useDraftState('signup:fullName', '');
+  const [email, setEmail] = useDraftState('signup:email', '');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useDraftState('signup:accepted', false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -192,9 +193,9 @@ export default function SignUpPage() {
             />
             <span className="font-body text-body-sm text-light-on-surface-variant text-pretty">
               I agree to the{' '}
-              <Link to="/terms" className="text-electric-blue hover:underline font-medium">Terms of Service</Link>{' '}
+              <Link to="/terms" target="_blank" className="text-electric-blue hover:underline font-medium">Terms of Service</Link>{' '}
               and{' '}
-              <Link to="/privacy" className="text-electric-blue hover:underline font-medium">Privacy Policy</Link>.
+              <Link to="/privacy" target="_blank" className="text-electric-blue hover:underline font-medium">Privacy Policy</Link>.
             </span>
           </label>
           {errors.terms && <p className={errorClass}>{errors.terms}</p>}
