@@ -10,7 +10,7 @@ import {
 } from '../../services/account';
 import { getAvatarUrls } from '../../services/avatars';
 import { InstallAppButton } from '../../components/pwa/InstallAppButton';
-import { enableNotifications, isIOS, isPushSupported } from '../../lib/push';
+import { enableNotifications, isIOS, isPushSupported, saveSubscription } from '../../lib/push';
 
 interface BlockedView extends BlockedStudent {
   avatarUrl: string | null;
@@ -389,6 +389,23 @@ function NotificationControl({ userId }: { userId: string | null }) {
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Permission alone is not enough: this device must also be saved on the server to receive anything.
+  const [registration, setRegistration] = useState<'checking' | 'saved' | 'failed'>('checking');
+
+  const registerDevice = useCallback(async () => {
+    if (!userId) return;
+    setRegistration('checking');
+    try {
+      await saveSubscription(userId);
+      setRegistration('saved');
+    } catch {
+      setRegistration('failed');
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    if (permission === 'granted') void registerDevice();
+  }, [permission, registerDevice]);
 
   if (permission === 'unsupported') {
     return (
@@ -400,6 +417,25 @@ function NotificationControl({ userId }: { userId: string | null }) {
     );
   }
   if (permission === 'granted') {
+    if (registration === 'checking') {
+      return <p role="status" className="font-body text-body-sm text-light-on-surface-variant">Checking this device…</p>;
+    }
+    if (registration === 'failed') {
+      return (
+        <div className="flex flex-col gap-2">
+          <p role="alert" className="font-body text-body-sm text-light-error text-pretty">
+            Notifications are allowed, but this device could not be registered. Check your connection and try again.
+          </p>
+          <button
+            type="button"
+            onClick={() => void registerDevice()}
+            className="self-start rounded-full bg-electric-blue px-5 py-2.5 font-label text-label-lg text-light-on-primary hover:bg-electric-blue-hover"
+          >
+            Try again
+          </button>
+        </div>
+      );
+    }
     return <p className="font-body text-body-sm text-light-secondary">Notifications are on for this device.</p>;
   }
   if (permission === 'denied') {
