@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '@fustechhub/shared';
 import AgentAuthShell, { AgentErrorBox, PasswordField, agentSubmit } from './AgentAuthShell';
 import { MIN_PASSWORD_LENGTH } from '../../services/agent';
+import { passwordUpdateMessage } from '../../services/auth';
 
 // Opened from the reset email. Supabase signs the visitor in with a recovery session, then they pick a new password.
 export default function AgentResetPasswordPage() {
@@ -34,7 +35,7 @@ export default function AgentResetPasswordPage() {
     const { error: updateError } = await supabase.auth.updateUser({ password });
     if (updateError) {
       setBusy(false);
-      setError('We could not update your password. Please request a new reset link.');
+      setError(passwordUpdateMessage(updateError));
       return;
     }
     await supabase.auth.signOut();

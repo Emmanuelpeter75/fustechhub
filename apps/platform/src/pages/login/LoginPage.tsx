@@ -78,7 +78,7 @@ export default function LoginPage() {
 
     try {
       await sendPasswordReset(email);
-      setNotice('If an account exists for this email, a reset link is on its way.');
+      setNotice('If this email is connected to a FUSTECHHub account, check your email for a reset link.');
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'We could not send a reset email.');
     }

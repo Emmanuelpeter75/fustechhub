@@ -37,7 +37,7 @@ export default function AgentForgotPasswordPage() {
       </div>
       {sent ? (
         <p role="status" className="rounded-xl bg-sky-tint px-4 py-3 font-body text-body-sm text-light-secondary">
-          If an account exists for this email, a reset link is on its way.
+          If this email is connected to a FUSTECHHub account, check your email for a reset link.
         </p>
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-4" noValidate>

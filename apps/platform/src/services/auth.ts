@@ -65,10 +65,22 @@ export async function sendPasswordReset(email: string): Promise<void> {
   }
 }
 
+// Turns a password-change failure into a message the person can act on.
+export function passwordUpdateMessage(error: { code?: string; name?: string; message?: string; status?: number }): string {
+  const code = error.code ?? '';
+  if (code === 'same_password') return 'Your new password must be different from your old password. Please choose another one.';
+  if (code === 'weak_password') return 'That password is too easy to guess or has appeared in a data leak. Please choose a stronger one with letters, numbers and a symbol.';
+  if (error.name === 'AuthSessionMissingError' || code === 'session_not_found' || code === 'session_expired' || error.status === 401 || error.status === 403) {
+    return 'This reset link has expired or was already used. Please request a new one from the sign-in page.';
+  }
+  if (code === 'over_request_rate_limit' || error.status === 429) return 'Too many attempts. Please wait a minute and try again.';
+  return 'We could not update your password. Please try again, or request a new reset link.';
+}
+
 export async function updatePassword(password: string): Promise<void> {
   const { error } = await supabase.auth.updateUser({ password });
 
   if (error) {
-    throw new Error('We could not update your password. Please request a new reset link.');
+    throw new Error(passwordUpdateMessage(error));
   }
 }

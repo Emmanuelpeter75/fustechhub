@@ -45,17 +45,29 @@ Deno.serve(async (req) => {
   const callerId = userData?.user?.id;
   if (!callerId) return json({ error: 'Please sign in.' }, 401);
 
-  const admin = createClient(url, serviceKey);
-  const { data: update } = await admin
+  // Read the update with the caller's own session, so no special server permission is needed for this step.
+  const userDb = createClient(url, anonKey, { global: { headers: { Authorization: `Bearer ${token}` } } });
+  const { data: update, error: updateError } = await userDb
     .from('updates').select('id, title, body, publisher_id').eq('id', body.updateId).maybeSingle();
-  if (!update || update.publisher_id !== callerId) return json({ error: 'Update not found.' }, 404);
+  if (updateError) {
+    console.error('notify-update: could not read update', updateError.code, updateError.message);
+    return json({ error: 'Could not read the update.' }, 500);
+  }
+  if (!update) return json({ error: 'Update not found.' }, 404);
+  if (update.publisher_id !== callerId) return json({ error: 'Only the person who published this update can send its notification.' }, 403);
+
+  // Subscribers belong to other people, so this step needs the server key.
+  const admin = createClient(url, serviceKey);
 
   // 2. Active students who opted in. Suspended students and agents receive nothing.
   const { data: subs, error } = await admin
     .from('push_subscriptions')
     .select('endpoint, p256dh, auth, profiles!inner(status)')
     .eq('profiles.status', 'active');
-  if (error) return json({ error: 'Could not load subscribers.' }, 500);
+  if (error) {
+    console.error('notify-update: could not load subscribers', error.code, error.message);
+    return json({ error: 'Could not load the notification subscribers.' }, 500);
+  }
 
   const vapid = { subject, publicKey, privateKey };
   const payload = JSON.stringify({
