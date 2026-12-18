@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
-import { addWebsitePage, diagnoseWebsite, ingestWebsite, syncFustechhub, type RunSummary, type SourceRow } from '../_shared/campusly/ingest.ts';
+import { addWebsitePage, deleteKnowledge, diagnoseWebsite, ingestWebsite, listKnowledge, saveKnowledge, syncFustechhub, type RunSummary, type SourceRow } from '../_shared/campusly/ingest.ts';
 
 // Knowledge-base ingestion. Callable by:
 //   * a signed-in administrator (admin page buttons), or
@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
   }
   if (!allowed) return json({ error: 'Not allowed.' }, 403);
 
-  let input: { action?: string; slug?: string; url?: string; base_url?: string; enabled?: boolean; max_pages?: number } = {};
+  let input: { action?: string; slug?: string; url?: string; base_url?: string; enabled?: boolean; max_pages?: number; id?: string; title?: string; text?: string } = {};
   try {
     input = await req.json();
   } catch {
@@ -93,6 +93,23 @@ Deno.serve(async (req) => {
         if (!src) return json({ error: 'That source is not available.' }, 404);
         const { data } = await service.from('kb_documents').select('title,url,status,error,published_at,retrieved_at').eq('source_id', src.id).order('retrieved_at', { ascending: false }).limit(60);
         return json({ documents: data ?? [] });
+      }
+      case 'list_knowledge':
+      case 'save_knowledge':
+      case 'delete_knowledge': {
+        const { data: manual } = await service.from('kb_sources').select('id,slug,name,kind,trust,base_url,max_pages').eq('slug', 'admin-knowledge').maybeSingle();
+        if (!manual) return json({ error: 'The knowledge base is not set up yet. Run the latest database migration first.' }, 400);
+        try {
+          if (input.action === 'list_knowledge') return json({ entries: await listKnowledge(service, manual as SourceRow) });
+          if (input.action === 'delete_knowledge') {
+            await deleteKnowledge(service, manual as SourceRow, String(input.id ?? ''));
+            return json({ ok: true });
+          }
+          const saved = await saveKnowledge(service, manual as SourceRow, { id: input.id, title: String(input.title ?? ''), text: String(input.text ?? '') });
+          return json({ saved });
+        } catch (error) {
+          return json({ error: (error as Error).message.slice(0, 200) }, 400);
+        }
       }
       case 'set_source': {
         const patch: Record<string, unknown> = {};

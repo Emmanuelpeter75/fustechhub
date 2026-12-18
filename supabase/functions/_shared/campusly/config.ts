@@ -167,9 +167,9 @@ export const RAG = {
   /** Passages fetched from the database before reranking. */
   candidates: num('CAMPUSLY_RAG_CANDIDATES', 20),
   /** Passages given to the answering model after reranking. */
-  contextPassages: num('CAMPUSLY_RAG_CONTEXT', 5),
+  contextPassages: num('CAMPUSLY_RAG_CONTEXT', 6),
   /** Vector matches below this similarity are ignored. */
-  minSimilarity: Number(env('CAMPUSLY_RAG_MIN_SIMILARITY') ?? '0.25'),
+  minSimilarity: Number(env('CAMPUSLY_RAG_MIN_SIMILARITY') ?? '0.12'),
   /** Longest passage text sent to the model. */
   maxPassageChars: 1800,
 };

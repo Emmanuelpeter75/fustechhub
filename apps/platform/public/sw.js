@@ -2,6 +2,8 @@
 // Service worker: shows device notifications for published updates and opens the update when tapped.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+// Pass-through fetch handler. Browsers need one before they offer installation. Requests go to the network as normal.
+self.addEventListener('fetch', () => {});
 
 self.addEventListener('push', (event) => {
   let data = {};

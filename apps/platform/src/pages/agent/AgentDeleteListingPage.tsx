@@ -60,7 +60,7 @@ export default function AgentDeleteListingPage() {
 
         {listing && statusLabel ? (
           <article className="flex flex-col overflow-hidden rounded-2xl border border-light-outline-variant bg-light-surface-container-lowest sm:flex-row">
-            {cover ? <img src={cover} alt="" className="h-44 w-full shrink-0 object-cover sm:h-auto sm:w-56" /> : <div className="h-44 w-full shrink-0 bg-light-surface-container sm:h-auto sm:w-56" />}
+            {cover ? <img loading="lazy" decoding="async" src={cover} alt="" className="h-44 w-full shrink-0 object-cover sm:h-auto sm:w-56" /> : <div className="h-44 w-full shrink-0 bg-light-surface-container sm:h-auto sm:w-56" />}
             <div className="flex flex-1 flex-col justify-between gap-3 p-5">
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2">

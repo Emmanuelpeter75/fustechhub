@@ -82,7 +82,7 @@ export default function AccommodationPage() {
           const cover = l.image_keys[0] ? urls[l.image_keys[0]] : undefined;
           return (
             <article key={l.id} className="flex flex-col overflow-hidden rounded-2xl border border-light-outline-variant bg-light-surface-container-lowest">
-              {cover ? <img src={cover} alt={l.title} className="h-48 w-full object-cover" /> : l.cover_image_url ? <img src={l.cover_image_url} alt={l.title} className="h-48 w-full object-cover" /> : <div className="flex h-52 w-full items-center justify-center bg-sky-tint text-electric-blue"><span className="material-symbols-outlined text-[32px]" aria-hidden="true">apartment</span></div>}
+              {cover ? <img loading="lazy" decoding="async" src={cover} alt={l.title} className="h-48 w-full object-cover" /> : l.cover_image_url ? <img loading="lazy" decoding="async" src={l.cover_image_url} alt={l.title} className="h-48 w-full object-cover" /> : <div className="flex h-52 w-full items-center justify-center bg-sky-tint text-electric-blue"><span className="material-symbols-outlined text-[32px]" aria-hidden="true">apartment</span></div>}
               <div className="flex flex-1 flex-col gap-3 p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex flex-col gap-0.5">

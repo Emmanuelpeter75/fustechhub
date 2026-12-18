@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Icon, StateMessage } from '@fustechhub/ui';
 import { useAsyncData } from '../../hooks/useAsyncData';
@@ -6,7 +6,7 @@ import { useSignedUrls } from '../../hooks/useSignedUrls';
 import { CATEGORY_LABEL, categoryOf, type UpdateCategory } from '../../lib/updateCategory';
 import { previewText, RichText } from '../../lib/richText';
 import { ShareButton } from '../../components/ShareButton';
-import { fetchUpdates, PUBLISHER_LABEL, type UpdateItem } from '../../services/updates';
+import { fetchUpdates, PUBLISHER_LABEL, recordUpdateView, type UpdateItem } from '../../services/updates';
 
 type Tab = 'all' | UpdateCategory;
 
@@ -34,6 +34,16 @@ function eventDateTime(value: string): string {
   return `${day} · ${time}`;
 }
 
+// Eye icon and view count. Shown on the Updates page only, never on the homepage.
+function ViewCount({ count }: { count: number }) {
+  return (
+    <span className="inline-flex items-center gap-1 font-label text-label-sm tabular-nums text-light-on-surface-variant" aria-label={`${count} views`}>
+      <Icon name="visibility" className="text-[16px]" />
+      <span>{count.toLocaleString('en-US')}</span>
+    </span>
+  );
+}
+
 function Badges({ update, soft }: { update: UpdateItem; soft?: boolean }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -58,10 +68,24 @@ export default function UpdatesPage() {
 
   const reading = openId && data ? data.find((item) => item.id === openId) ?? null : null;
 
+  // Latest counts returned by the server after a view is recorded, keyed by update id.
+  const [liveCounts, setLiveCounts] = useState<Record<string, number>>({});
+  const recorded = useRef<Set<string>>(new Set());
+  const countOf = (item: UpdateItem) => liveCounts[item.id] ?? item.view_count ?? 0;
+
   // Keep the page at the top when an article opens or closes.
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [openId]);
+
+  // Opening an update counts one view for this signed-in user.
+  useEffect(() => {
+    if (!reading || recorded.current.has(reading.id)) return;
+    recorded.current.add(reading.id);
+    void recordUpdateView(reading.id).then((total) => {
+      if (total !== null) setLiveCounts((prev) => ({ ...prev, [reading.id]: total }));
+    });
+  }, [reading]);
 
   if (reading) {
     const cover = reading.cover_image_key ? covers[reading.cover_image_key] : undefined;
@@ -83,7 +107,7 @@ export default function UpdatesPage() {
         </div>
 
         <article className="flex flex-col overflow-hidden rounded-2xl border border-light-outline-variant bg-light-surface-container-lowest">
-          {cover ? <img src={cover} alt={reading.title} className="h-48 w-full object-cover" /> : null}
+          {cover ? <img loading="lazy" decoding="async" src={cover} alt={reading.title} className="h-48 w-full object-cover" /> : null}
           <div className="flex flex-col gap-5 p-5">
             <div className="flex flex-col gap-2.5 border-b border-light-outline-variant/60 pb-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -91,7 +115,10 @@ export default function UpdatesPage() {
                   <span className="rounded-full bg-sky-tint px-2.5 py-0.5 font-label text-label-sm text-light-secondary">{category}</span>
                   <Badges update={reading} soft />
                 </div>
-                <span className="font-body text-body-sm tabular-nums text-light-on-surface-variant">{shortDate(reading.created_at)}</span>
+                <div className="flex items-center gap-3">
+                  <ViewCount count={countOf(reading)} />
+                  <span className="font-body text-body-sm tabular-nums text-light-on-surface-variant">{shortDate(reading.created_at)}</span>
+                </div>
               </div>
               <h1 className="font-headline text-headline-md text-light-primary">{reading.title}</h1>
               {reading.event_at ? (
@@ -155,11 +182,14 @@ export default function UpdatesPage() {
           const cover = item.cover_image_key ? covers[item.cover_image_key] : undefined;
           return (
             <article key={item.id} className="flex flex-col overflow-hidden rounded-2xl border border-light-outline-variant bg-light-surface-container-lowest">
-              {cover ? <img src={cover} alt={item.title} className="h-44 w-full object-cover" /> : null}
+              {cover ? <img loading="lazy" decoding="async" src={cover} alt={item.title} className="h-44 w-full object-cover" /> : null}
               <div className="flex flex-col gap-3 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Badges update={item} />
-                  <span className="font-body text-body-sm tabular-nums text-light-on-surface-variant">{shortDate(item.created_at)}</span>
+                  <div className="flex items-center gap-3">
+                    <ViewCount count={countOf(item)} />
+                    <span className="font-body text-body-sm tabular-nums text-light-on-surface-variant">{shortDate(item.created_at)}</span>
+                  </div>
                 </div>
 
                 <div className="flex flex-col gap-1">
@@ -189,9 +219,10 @@ export default function UpdatesPage() {
                       href={item.cta_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-light-surface-container-low px-3 py-2.5 font-label text-label-md text-light-primary hover:bg-light-surface-container"
+                      title={item.cta_label ?? undefined}
+                      className="inline-flex min-w-0 max-w-full flex-1 items-center justify-center gap-1.5 rounded-xl bg-light-surface-container-low px-3 py-2.5 font-label text-label-md text-light-primary hover:bg-light-surface-container"
                     >
-                      <span className="truncate">{item.cta_label}</span>
+                      <span className="min-w-0 truncate">{item.cta_label}</span>
                       <Icon name="open_in_new" className="text-[15px]" />
                     </a>
                   ) : null}

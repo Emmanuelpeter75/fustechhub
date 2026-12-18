@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <link rel="icon" type="image/png" href="/logo.png" />
-    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="theme-color" content="#0E1726" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -27,8 +27,154 @@
     <meta property="og:image" content="https://fustechhub.enovoxtech.workers.dev/og-image.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://fustechhub.enovoxtech.workers.dev/og-image.png" />
+    <!--
+      ============================================================
+      SPLASH SCREEN (shown on EVERY open or page load, nothing is stored)
+      To change the look, edit the three variables in "#splash" below.
+      To change how long it shows, edit SPLASH_MIN_MS in the script near the end of <body>.
+      To change the logo, replace /public/logo.png (or change the <img> src in <body>).
+      ============================================================
+    -->
+    <style id="splash-style">
+      #splash {
+        /* ---- Easy settings ---- */
+        --splash-bg: #0E1726;      /* background colour (the app's navy theme colour) */
+        --splash-accent: #295BFF;  /* accent colour (electric blue), used for the loader and glow */
+        --splash-text: #FFFFFF;    /* app name colour */
+        /* ----------------------- */
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        background: var(--splash-bg);
+        color: var(--splash-text);
+        font-family: 'Red Hat Text', 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+        opacity: 1;
+        transition: opacity 500ms ease;
+      }
+      #splash.is-hiding { opacity: 0; pointer-events: none; }
+      /* Stops the page behind the splash from scrolling, and avoids a white flash before the splash paints. */
+      html.splash-active { background: #0E1726; overflow: hidden; }
+
+      #splash .splash-logo-wrap {
+        position: relative;
+        width: clamp(96px, 26vmin, 148px);
+        aspect-ratio: 1;
+        animation: splash-logo-in 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      #splash .splash-logo-wrap::before { /* soft accent glow behind the logo */
+        content: '';
+        position: absolute;
+        inset: -30%;
+        border-radius: 50%;
+        background: radial-gradient(circle, var(--splash-accent) 0%, transparent 65%);
+        opacity: 0.28;
+      }
+      #splash .splash-logo { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; }
+      #splash .splash-name {
+        margin: 0;
+        font-size: clamp(22px, 6vmin, 30px);
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        animation: splash-fade-up 700ms 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      #splash .splash-loader {
+        position: relative;
+        width: 120px;
+        height: 3px;
+        margin-top: 10px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.14);
+        animation: splash-fade-up 700ms 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      #splash .splash-loader::after {
+        content: '';
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 40%;
+        border-radius: inherit;
+        background: var(--splash-accent);
+        animation: splash-sweep 1.2s ease-in-out infinite;
+      }
+      @keyframes splash-logo-in { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
+      @keyframes splash-fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+      @keyframes splash-sweep { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+
+      /* Reduce motion: a simple fade only. No scaling, sliding or sweeping. */
+      @media (prefers-reduced-motion: reduce) {
+        #splash .splash-logo-wrap,
+        #splash .splash-name,
+        #splash .splash-loader { animation: splash-fade-only 600ms ease both; }
+        #splash .splash-loader::after { width: 100%; opacity: 0.7; animation: none; }
+        #splash { transition-duration: 300ms; }
+        @keyframes splash-fade-only { from { opacity: 0; } to { opacity: 1; } }
+      }
+    </style>
+    <noscript><style>#splash { display: none !important; } html.splash-active { overflow: auto; }</style></noscript>
+    <script>document.documentElement.classList.add('splash-active');</script>
+    <link rel="preload" as="image" href="/logo.png" />
   </head>
   <body>
+    <div id="splash" role="status" aria-live="polite" aria-label="FUSTECHHub is loading">
+      <div class="splash-logo-wrap">
+        <img class="splash-logo" src="/logo.png" alt="" width="148" height="148" decoding="sync" fetchpriority="high" />
+      </div>
+      <p class="splash-name">FUSTECHHub</p>
+      <div class="splash-loader" aria-hidden="true"></div>
+    </div>
+    <script>
+      // Splash timing. Edit these two numbers to change how long it shows.
+      (function () {
+        var SPLASH_MIN_MS = 2500;   // always shows at least this long
+        var SPLASH_MAX_MS = 10000;  // safety limit: removed after this even if something is stuck
+        var FADE_MS = 500;          // must match the opacity transition on #splash
+
+        var splash = document.getElementById('splash');
+        var start = performance.now();
+        var done = false;
+        var minElapsed = false;
+        var pageLoaded = document.readyState === 'complete';
+        var appReady = false;
+        var fontsReady = false;
+
+        function finish() {
+          if (done) return;
+          done = true;
+          if (!splash) return;
+          splash.classList.add('is-hiding');
+          window.setTimeout(function () {
+            if (splash.parentNode) splash.parentNode.removeChild(splash);
+            var style = document.getElementById('splash-style');
+            if (style && style.parentNode) style.parentNode.removeChild(style);
+            document.documentElement.classList.remove('splash-active');
+          }, FADE_MS + 100);
+        }
+
+        // Hide only when the minimum time has passed AND the page, fonts and app are all ready.
+        function check() {
+          if (minElapsed && pageLoaded && appReady && fontsReady) finish();
+        }
+
+        window.setTimeout(function () { minElapsed = true; check(); }, Math.max(0, SPLASH_MIN_MS - (performance.now() - start)));
+        window.setTimeout(finish, SPLASH_MAX_MS);
+
+        if (!pageLoaded) window.addEventListener('load', function () { pageLoaded = true; check(); });
+        // The app (src/main.tsx) fires this event once React has rendered its first screen.
+        if (window.__fustechhubReady) appReady = true;
+        else window.addEventListener('fustechhub:ready', function () { appReady = true; check(); });
+        // Wait for fonts so icons do not flash as text. If the font service is slow, the max limit above still applies.
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fontsReady = true; check(); }, function () { fontsReady = true; check(); });
+        else fontsReady = true;
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

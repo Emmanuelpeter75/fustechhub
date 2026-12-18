@@ -6,6 +6,7 @@ import AuthShell, { AuthNotice } from '../../components/auth/AuthShell';
 import { useSession } from '../../hooks/useSession';
 import {
   AVATAR_TYPES,
+  CAMPUSES,
   COUNTRY_CODES,
   FACULTIES,
   FACULTY_DEPARTMENTS,
@@ -77,6 +78,7 @@ export default function ProfileSetupPage() {
   const [department, setDepartment] = useDraftState('profile-setup:department', '');
   const [level, setLevel] = useDraftState('profile-setup:level', '');
   const [gender, setGender] = useDraftState('profile-setup:gender', '');
+  const [campus, setCampus] = useDraftState('profile-setup:campus', '');
   const [bio, setBio] = useDraftState('profile-setup:bio', '');
   const [countryCode, setCountryCode] = useDraftState<string>('profile-setup:countryCode', '+234');
   const [whatsapp, setWhatsapp] = useDraftState('profile-setup:whatsapp', '');
@@ -223,6 +225,7 @@ export default function ProfileSetupPage() {
     if (!department) next.department = 'Please select your department.';
     if (!level) next.level = 'Please select your academic level.';
     if (!gender) next.gender = 'Please select your gender.';
+    if (!campus) next.campus = 'Please select your campus.';
     if (!bio.trim()) next.bio = 'Please write a short bio.';
     if (!buildWhatsappNumber(countryCode, whatsapp)) {
       next.whatsapp = 'Enter a valid WhatsApp number, e.g. 8012345678.';
@@ -252,6 +255,7 @@ export default function ProfileSetupPage() {
         department,
         level,
         gender,
+        campus,
         bio: bio.trim(),
         hobbies,
         avatarUrl,
@@ -351,7 +355,7 @@ export default function ProfileSetupPage() {
         <section className="flex items-center gap-4">
           <div className="w-20 h-20 rounded-full bg-light-surface-container border border-light-outline-variant flex items-center justify-center overflow-hidden shrink-0">
             {avatarPreview ? (
-              <img src={avatarPreview} alt="Profile preview" className="w-full h-full object-cover" />
+              <img loading="lazy" decoding="async" src={avatarPreview} alt="Profile preview" className="w-full h-full object-cover" />
             ) : (
               <span className="material-symbols-outlined text-[34px] text-light-on-surface-variant" aria-hidden="true">
                 person
@@ -495,6 +499,30 @@ export default function ProfileSetupPage() {
               ))}
             </div>
             {errors.gender && <p className={errorClass}>{errors.gender}</p>}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="setup-campus" className={labelClass}>
+              Campus <span className="text-light-error">*</span>
+            </label>
+            <select
+              id="setup-campus"
+              value={campus}
+              onChange={(e) => {
+                setCampus(e.target.value);
+                setFieldError('campus');
+              }}
+              className={inputClass}
+            >
+              <option value="">Select your campus</option>
+              {CAMPUSES.map((item) => (
+                <option key={item} value={item}>{item}</option>
+              ))}
+            </select>
+            <p className="font-body text-body-sm text-light-on-surface-variant text-pretty">
+              FUSTECH Epe is using these campuses for now. Other students will see which one you attend.
+            </p>
+            {errors.campus && <p className={errorClass}>{errors.campus}</p>}
           </div>
 
           <div className="flex flex-col gap-1.5">

@@ -62,7 +62,7 @@ export default function PropertyDetailsPage() {
         <div className="relative overflow-hidden rounded-2xl bg-light-surface-container">
           {current ? (
             <button type="button" onClick={() => setLightbox(true)} aria-label="View larger property photo" className="block w-full focus-visible:outline-none">
-              <img src={current} alt={data.title} className="h-60 w-full object-cover sm:h-80" />
+              <img loading="lazy" decoding="async" src={current} alt={data.title} className="h-60 w-full object-cover sm:h-80" />
             </button>
           ) : <div className="h-60 w-full sm:h-80" />}
           {total > 1 ? (
@@ -81,7 +81,7 @@ export default function PropertyDetailsPage() {
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
             {images.map((src, i) => (
               <button key={src} type="button" onClick={() => setIdx(i)} aria-label={`Photo ${i + 1}`} className={`h-12 w-16 shrink-0 overflow-hidden rounded-lg border-2 ${i === (((idx % total) + total) % total) ? 'border-electric-blue' : 'border-transparent'}`}>
-                <img src={src} alt="" className="h-full w-full object-cover" />
+                <img loading="lazy" decoding="async" src={src} alt="" className="h-full w-full object-cover" />
               </button>
             ))}
             {data.video_key ? (
@@ -182,7 +182,7 @@ export default function PropertyDetailsPage() {
           <button type="button" onClick={() => setLightbox(false)} aria-label="Close gallery" className="flex h-10 w-10 items-center justify-center self-end rounded-full bg-glass-surface text-light-on-primary">
             <span className="material-symbols-outlined text-[22px]" aria-hidden="true">close</span>
           </button>
-          <img src={current} alt={data.title} onClick={(e) => e.stopPropagation()} className="max-h-[70vh] w-full max-w-2xl rounded-2xl object-contain" />
+          <img loading="lazy" decoding="async" src={current} alt={data.title} onClick={(e) => e.stopPropagation()} className="max-h-[70vh] w-full max-w-2xl rounded-2xl object-contain" />
           {total > 1 ? (
             <div className="flex items-center gap-4" onClick={(e) => e.stopPropagation()}>
               <button type="button" onClick={() => setIdx((i) => i - 1)} className="rounded-full bg-glass-surface px-4 py-2 font-label text-label-md text-light-on-primary">Prev</button>

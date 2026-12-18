@@ -5,7 +5,7 @@ import { useSignedUrls } from '../../hooks/useSignedUrls';
 import { resizeCover } from '../../lib/resizeImage';
 import { errorClass, inputClass, labelClass, primaryButton, secondaryButton } from '../../lib/ui';
 import { uploadMedia } from '../../services/media';
-import { notifyStudentsOfUpdate } from '../../services/notifyFunctions';
+import { describeNotifyResult, notifyStudentsOfUpdate } from '../../services/notifyFunctions';
 import { createUpdate, editUpdate, type UpdateItem } from '../../services/updates';
 
 const ADMIN_PRESETS = [
@@ -23,6 +23,8 @@ const HOD_PRESETS = [
 ];
 const CUSTOM = 'Custom';
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+// Button labels stay short so cards stay tidy. Longer labels are cut off on the card, with the full text on hover.
+export const CTA_LABEL_MAX = 24;
 
 interface UpdateEditorProps {
   mode: 'admin' | 'hod';
@@ -90,6 +92,7 @@ export function UpdateEditor({ mode, initial, onSaved, onCancel }: UpdateEditorP
 
     const label = ctaLabel.trim();
     const url = ctaUrl.trim();
+    if (label.length > CTA_LABEL_MAX) return setError(`The button label can be at most ${CTA_LABEL_MAX} characters.`);
     if ((label && !url) || (!label && url)) return setError('Add both a button label and a link, or leave both empty.');
     if (url && !/^https?:\/\/\S+$/i.test(url)) return setError('The link must start with http:// or https://.');
 
@@ -111,9 +114,16 @@ export function UpdateEditor({ mode, initial, onSaved, onCancel }: UpdateEditorP
         eventAt: eventAt ? new Date(eventAt).toISOString() : null,
       };
 
-      if (initial) await editUpdate(initial.id, input);
-      else void notifyStudentsOfUpdate(await createUpdate(input));
-      onSaved();
+      if (initial) {
+        await editUpdate(initial.id, input);
+        onSaved();
+      } else {
+        const id = await createUpdate(input);
+        // The update is already published. Report the notification outcome, then close.
+        const result = await notifyStudentsOfUpdate(id);
+        window.alert(describeNotifyResult(result));
+        onSaved();
+      }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'The update could not be saved.');
       setBusy(false);
@@ -157,7 +167,7 @@ export function UpdateEditor({ mode, initial, onSaved, onCancel }: UpdateEditorP
           <span className={labelClass}>Cover Image (optional)</span>
           {shownCover ? (
             <div className="flex flex-col gap-2">
-              <img src={shownCover} alt="Cover preview" className="h-40 w-full rounded-xl object-cover" />
+              <img loading="lazy" decoding="async" src={shownCover} alt="Cover preview" className="h-40 w-full rounded-xl object-cover" />
               <div className="flex gap-2">
                 <button type="button" className={secondaryButton} onClick={() => fileRef.current?.click()}>Replace</button>
                 <button type="button" className={secondaryButton} onClick={removeCover}>Remove</button>
@@ -189,7 +199,8 @@ export function UpdateEditor({ mode, initial, onSaved, onCancel }: UpdateEditorP
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="update-cta-label" className={labelClass}>Button label (optional)</label>
-            <input id="update-cta-label" value={ctaLabel} maxLength={60} onChange={(e) => setCtaLabel(e.target.value)} className={inputClass} placeholder="Register Now" />
+            <input id="update-cta-label" value={ctaLabel} maxLength={CTA_LABEL_MAX} onChange={(e) => setCtaLabel(e.target.value)} className={inputClass} placeholder="Register Now" />
+            <span className="font-body text-body-sm text-light-on-surface-variant">{ctaLabel.length}/{CTA_LABEL_MAX}</span>
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="update-cta-url" className={labelClass}>Button link (optional)</label>

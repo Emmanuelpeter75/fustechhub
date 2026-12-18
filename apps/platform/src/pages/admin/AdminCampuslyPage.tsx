@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { supabase } from '@fustechhub/shared';
 import { cardClass, errorClass, inputClass, primaryButton } from '../../lib/ui';
-import { functionErrorMessage } from '../../services/functionError';
+import { callFunction } from '../../services/adminFunction';
+import { KnowledgePanel } from './KnowledgePanel';
 
 // Admin-only tools for Campusly AI: test every AI service, and manage what Campusly knows.
 // The AI keys never come here. The tests run on the server and return only a safe report.
@@ -18,7 +18,7 @@ interface Source {
   enabled: boolean; max_pages: number; last_run_at: string | null; last_status: string | null; last_error: string | null;
   documents: number; ready: number; failed: number; chunks: number;
 }
-interface Settings { enabled: boolean; maintenance_message: string; daily_limit: number; max_upload_mb: number }
+interface Settings { enabled: boolean; maintenance_message: string; daily_limit: number; max_upload_mb: number; live_search: boolean }
 interface UsageRow { provider: string; answered: number; failed: number }
 interface Usage { days: number; today: number; providers: UsageRow[] }
 interface DiagStep { name: string; ok: boolean; detail: string }
@@ -51,12 +51,6 @@ const secondaryButton =
 
 function yesNo(value: boolean | null): string {
   return value === null ? 'Not tested' : value ? 'Yes' : 'No';
-}
-
-async function callFunction<T>(name: string, body: Record<string, unknown>): Promise<T> {
-  const { data, error } = await supabase.functions.invoke<T>(name, { body });
-  if (error) throw new Error(await functionErrorMessage(error, 'The request failed. Check that the function is deployed.'));
-  return data as T;
 }
 
 function ReportCard({ report }: { report: Report }) {
@@ -254,6 +248,15 @@ export default function AdminCampuslyPage() {
                 <span className="font-body text-body-sm text-light-on-surface-variant">Turn it off to pause chat for every student.</span>
               </span>
               <input type="checkbox" role="switch" className="h-6 w-11 shrink-0 accent-electric-blue" checked={settings.enabled} onChange={(e) => setSettings({ ...settings, enabled: e.target.checked })} />
+            </label>
+            <label className="flex items-center justify-between gap-4 rounded-xl bg-light-surface-container-low p-4">
+              <span>
+                <span className="block font-label text-label-lg text-light-primary">Live web search</span>
+                <span className="block font-body text-body-sm text-light-on-surface-variant">
+                  When Campusly cannot find the answer in its own knowledge, it checks trusted web sources and labels the result as unofficial.
+                </span>
+              </span>
+              <input type="checkbox" role="switch" className="h-6 w-11 shrink-0 accent-electric-blue" checked={settings.live_search} onChange={(e) => setSettings({ ...settings, live_search: e.target.checked })} />
             </label>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="maint" className="font-label text-label-md text-light-primary">Maintenance message (shown when it is off)</label>
@@ -456,6 +459,8 @@ export default function AdminCampuslyPage() {
           </div>
         ) : null}
       </section>
+
+      <KnowledgePanel />
     </div>
   );
 }

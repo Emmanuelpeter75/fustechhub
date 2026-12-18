@@ -220,7 +220,7 @@ export default function CampuslyPage() {
               <div key={turn.id} className="flex justify-end">
                 <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-electric-blue px-4 py-2.5 text-light-on-primary">
                   {turn.attachment?.isImage && turn.attachment.previewUrl ? (
-                    <img src={turn.attachment.previewUrl} alt="Uploaded image" className="mb-2 h-28 w-40 rounded-xl object-cover" />
+                    <img loading="lazy" decoding="async" src={turn.attachment.previewUrl} alt="Uploaded image" className="mb-2 h-28 w-40 rounded-xl object-cover" />
                   ) : turn.attachment ? (
                     <div className="mb-2 flex items-center gap-2 rounded-lg bg-light-on-primary/15 px-2.5 py-1 text-body-sm">
                       <span className="material-symbols-outlined text-[15px]" aria-hidden="true">description</span>
@@ -242,7 +242,7 @@ export default function CampuslyPage() {
         {attachment ? (
           <div className="flex w-fit items-center gap-2.5 rounded-xl border border-light-outline-variant bg-light-surface-container-lowest p-2">
             {attachment.isImage && attachment.previewUrl ? (
-              <img src={attachment.previewUrl} alt="Attached file preview" className="h-10 w-10 rounded-lg object-cover" />
+              <img loading="lazy" decoding="async" src={attachment.previewUrl} alt="Attached file preview" className="h-10 w-10 rounded-lg object-cover" />
             ) : (
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-tint text-electric-blue">
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">description</span>

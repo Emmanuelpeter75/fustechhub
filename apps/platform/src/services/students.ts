@@ -16,6 +16,7 @@ function toStudentSummary(row: DirectoryRow, avatarUrls: Record<string, string>)
     level: row.level,
     bio: row.bio,
     gender: row.gender,
+    campus: row.campus,
     hobbies: row.hobbies ?? [],
     isAnonymous: Boolean(row.anonymous_mode),
     whatsappAvailable: Boolean(row.whatsapp_available),

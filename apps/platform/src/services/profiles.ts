@@ -9,6 +9,7 @@ export interface ProfileSetupInput {
   department: string;
   level: string;
   gender: string;
+  campus: string;
   bio: string;
   hobbies: string[];
   avatarUrl: string; // holds the storage key, for example avatars/<user-id>/<file>.jpg
@@ -113,6 +114,7 @@ export async function saveProfileSetup(input: ProfileSetupInput): Promise<void> 
       department: input.department,
       level: input.level,
       gender: input.gender,
+      campus: input.campus,
       bio: input.bio,
       avatar_url: input.avatarUrl,
       hobbies: input.hobbies,

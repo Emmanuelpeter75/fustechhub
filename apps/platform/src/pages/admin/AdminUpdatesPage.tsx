@@ -52,6 +52,10 @@ export default function AdminUpdatesPage() {
               <span className="rounded-full bg-sky-tint px-2 py-0.5 font-label text-label-sm text-electric-blue">{PUBLISHER_LABEL[item.publisher_role]}</span>
               {' '}{item.publisher_name}{item.publisher_department ? ` · ${item.publisher_department}` : ''} · {formatDate(item.created_at)}
             </p>
+            <p className="mt-1 inline-flex items-center gap-1 font-label text-label-sm tabular-nums text-light-on-surface-variant" aria-label={`${item.view_count ?? 0} views`}>
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span>
+              {(item.view_count ?? 0).toLocaleString('en-US')} {item.view_count === 1 ? 'view' : 'views'}
+            </p>
           </div>
           <select
             aria-label={`Actions for ${item.title}`}

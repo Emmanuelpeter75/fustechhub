@@ -9,6 +9,7 @@ export interface StudentSummary {
   level: string | null;
   bio: string | null;
   gender: string | null;
+  campus: string | null;
   hobbies: string[];
   isAnonymous: boolean;
   whatsappAvailable: boolean;

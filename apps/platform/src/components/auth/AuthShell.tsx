@@ -1,6 +1,7 @@
 // apps/platform/src/components/auth/AuthShell.tsx
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { InstallAppButton } from '../pwa/InstallAppButton';
 
 interface AuthShellProps {
   children: ReactNode;
@@ -16,10 +17,13 @@ export default function AuthShell({ children, headerRight }: AuthShellProps) {
             to="/"
             className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-bright rounded-sm"
           >
-            <img src="/logo.png" alt="" aria-hidden="true" className="w-8 h-8 rounded-lg object-contain shrink-0" />
+            <img loading="lazy" decoding="async" src="/logo.png" alt="" aria-hidden="true" className="w-8 h-8 rounded-lg object-contain shrink-0" />
             <span className="font-headline text-title-md text-light-on-primary leading-none">FUSTECHHub</span>
           </Link>
-          {headerRight}
+          <div className="flex items-center gap-2">
+            <InstallAppButton compact />
+            {headerRight}
+          </div>
         </div>
       </header>
 

@@ -3,7 +3,8 @@ import { corsHeaders } from '../_shared/cors.ts';
 import { LIMITS } from '../_shared/campusly/config.ts';
 import { loadSettings } from '../_shared/campusly/settings.ts';
 import { AllProvidersFailed, streamChat, type ChatMessage } from '../_shared/campusly/chat.ts';
-import { TrailerFilter, buildSystemPrompt, findUpdateCandidates, isSmallTalk, retrievePassages, searchLabel, updateScope, type Passage } from '../_shared/campusly/rag.ts';
+import { TrailerFilter, buildSystemPrompt, findUpdateCandidates, isSmallTalk, needsWebSearch, retrievePassages, searchLabel, type Passage } from '../_shared/campusly/rag.ts';
+import { liveWebSearch, webPassage } from '../_shared/campusly/web.ts';
 
 // Campusly AI chat. Streams the answer as server-sent events:
 //   status  {text}                      progress message
@@ -141,7 +142,6 @@ Deno.serve(async (req) => {
       };
       try {
         const smallTalk = !attachment && isSmallTalk(message);
-        const scope = smallTalk ? null : updateScope(message);
         let passages: Passage[] = [];
         let updates: Awaited<ReturnType<typeof findUpdateCandidates>> = [];
 
@@ -152,17 +152,19 @@ Deno.serve(async (req) => {
           const lastUser = [...history].reverse().find((h) => h.role === 'user')?.text ?? '';
           const searchText = message.length < 40 && lastUser ? `${lastUser}\n${message}` : message;
           try {
-            passages = (
-              await retrievePassages(service, searchText, {
-                kinds: scope === 'hub' ? ['fustechhub'] : scope === 'official' ? ['official_website'] : undefined,
-                newestFirst: scope === 'official' && /\b(latest|newest|recent|current|new)\b/i.test(message),
-              })
-            ).passages;
+            // Every source is searched. The wording of the question never chooses a source.
+            passages = (await retrievePassages(service, searchText)).passages;
           } catch (error) {
             console.error('campusly retrieval failed:', (error as Error).message);
           }
-          // Official-site questions never show FUSTECHHub update cards.
-          if (scope !== 'official') updates = await findUpdateCandidates(userDb as never, passages, message).catch(() => []);
+          updates = await findUpdateCandidates(userDb as never, passages, message).catch(() => []);
+
+          // Trusted web sources, only when the stored knowledge is not enough for this question.
+          if (!attachment && settings.live_search && needsWebSearch(message, passages, updates)) {
+            send('status', { text: 'Checking trusted web sources…' });
+            const web = await liveWebSearch(searchText);
+            if (web) passages = [...passages, webPassage(web)];
+          }
 
           // Nothing reliable to answer from: say so instead of letting a model guess.
           if (!attachment && passages.length === 0 && updates.length === 0) {
@@ -173,7 +175,7 @@ Deno.serve(async (req) => {
           }
         }
 
-        const chat: ChatMessage[] = [{ role: 'system', text: buildSystemPrompt(passages, updates, Boolean(attachment), smallTalk, scope) }, ...history];
+        const chat: ChatMessage[] = [{ role: 'system', text: buildSystemPrompt(passages, updates, Boolean(attachment), smallTalk) }, ...history];
         const current: ChatMessage = { role: 'user', text: message };
         if (attachment?.mime === 'application/pdf') current.pdf = { base64: attachment.base64 };
         else if (attachment) current.images = [{ mime: attachment.mime, base64: attachment.base64 }];
@@ -208,8 +210,8 @@ Deno.serve(async (req) => {
         const seen = new Set<string>();
         const sources = cited
           .map((n) => passages[n - 1])
-          .filter((p) => (seen.has(p.url) ? false : (seen.add(p.url), true)))
-          .map((p) => ({ title: p.title, url: p.url, trust: p.trust, internal: p.source_kind === 'fustechhub' }));
+          .filter((p) => p.url && !p.url.startsWith('knowledge:') && (seen.has(p.url) ? false : (seen.add(p.url), true)))
+          .map((p) => ({ title: p.title, url: p.url, trust: p.trust, internal: p.source_kind === 'fustechhub' || p.source_kind === 'manual' }));
         send('meta', { sources, updates: cards, noReliable: !answered, smallTalk, quota });
         send('done', {});
       } catch (error) {

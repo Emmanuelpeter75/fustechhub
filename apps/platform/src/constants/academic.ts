@@ -53,6 +53,11 @@ export const LEVELS = ['100 Level', '200 Level', '300 Level', '400 Level', '500 
 
 export const GENDER_OPTIONS = ['Male', 'Female'] as const;
 
+// FUSTECH Epe has no campus of its own yet, so students are hosted at one of these three campuses.
+// The same three values are enforced in the database (profiles_campus_values).
+export const CAMPUSES = ['YABATECH', 'LASUED', 'LASU EPE'] as const;
+export type Campus = (typeof CAMPUSES)[number];
+
 export const COUNTRY_CODES = ['+234'] as const;
 
 export const USERNAME_PATTERN = /^[a-z0-9_]{3,20}$/;

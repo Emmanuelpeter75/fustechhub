@@ -10,6 +10,7 @@ import { fetchAgentListings, type AgentListing, type DisplayStatus } from '../..
 import { AgentPageHeader } from './AgentLayout';
 import { Modal } from '../../components/Modal';
 import { secondaryButton } from '../../lib/ui';
+import { ShareButton } from '../../components/ShareButton';
 
 type Filter = 'all' | 'published' | 'pending' | 'edit_pending' | 'deletion_pending' | 'changes_not_approved';
 
@@ -89,7 +90,7 @@ export default function AgentListingsPage() {
             const editLocked = locked || l.display_status === 'edit_pending';
             return (
               <article key={l.id} className="flex flex-col justify-between overflow-hidden rounded-2xl border border-light-outline-variant bg-light-surface-container-lowest">
-                {cover ? <img src={cover} alt={l.title} className="h-44 w-full object-cover" /> : <div className="h-44 w-full bg-light-surface-container" />}
+                {cover ? <img loading="lazy" decoding="async" src={cover} alt={l.title} className="h-44 w-full object-cover" /> : <div className="h-44 w-full bg-light-surface-container" />}
                 <div className="flex flex-1 flex-col justify-between gap-4 p-5">
                   <div className="flex flex-col gap-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -109,6 +110,14 @@ export default function AgentListingsPage() {
                     ) : (
                       <Link to={`/agent/listings/${l.id}/edit`} className="flex-1 rounded-xl bg-light-surface-container-low px-3 py-2 text-center font-label text-label-sm text-light-primary hover:bg-sky-tint hover:text-light-secondary">Edit Listing</Link>
                     )}
+                    {l.display_status === 'published' ? (
+                      <ShareButton
+                        url={`${window.location.origin}/accommodation/${l.id}`}
+                        title={l.title}
+                        label="Share"
+                        className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-light-outline-variant px-3 py-2 font-label text-label-sm text-light-primary hover:bg-light-surface-container-low"
+                      />
+                    ) : null}
                     {locked ? (
                       <span className="flex-1 cursor-not-allowed rounded-xl bg-light-error-container/70 px-3 py-2 text-center font-label text-label-sm text-light-on-error-container opacity-50">Request Deletion</span>
                     ) : (
@@ -124,12 +133,12 @@ export default function AgentListingsPage() {
 
       {viewing ? (
         <Modal title={viewing.title} onClose={() => setViewing(null)} footer={<button type="button" className={secondaryButton} onClick={() => setViewing(null)}>Close</button>}>
-          {viewing.image_keys[photo] && urls[viewing.image_keys[photo]!] ? <img src={urls[viewing.image_keys[photo]!]} alt="" className="h-48 w-full rounded-xl object-cover" /> : null}
+          {viewing.image_keys[photo] && urls[viewing.image_keys[photo]!] ? <img loading="lazy" decoding="async" src={urls[viewing.image_keys[photo]!]} alt="" className="h-48 w-full rounded-xl object-cover" /> : null}
           {viewing.image_keys.length > 1 ? (
             <div className="mt-2 flex gap-2 overflow-x-auto">
               {viewing.image_keys.map((key, i) => urls[key] ? (
                 <button key={key} type="button" onClick={() => setPhoto(i)} aria-label={`Photo ${i + 1}`} className={`h-12 w-16 shrink-0 overflow-hidden rounded-lg border-2 ${i === photo ? 'border-electric-blue' : 'border-transparent'}`}>
-                  <img src={urls[key]} alt="" className="h-full w-full object-cover" />
+                  <img loading="lazy" decoding="async" src={urls[key]} alt="" className="h-full w-full object-cover" />
                 </button>
               ) : null)}
             </div>

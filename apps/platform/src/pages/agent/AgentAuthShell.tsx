@@ -10,7 +10,7 @@ export const agentSubmit =
 export function AgentBrand({ to = '/agent/login' }: { to?: string }) {
   return (
     <Link to={to} className="flex items-center gap-2.5">
-      <img src="/logo.png" alt="" aria-hidden="true" className="h-9 w-9 shrink-0 rounded-lg object-contain" />
+      <img loading="lazy" decoding="async" src="/logo.png" alt="" aria-hidden="true" className="h-9 w-9 shrink-0 rounded-lg object-contain" />
       <div className="flex flex-col">
         <span className="font-headline text-title-md leading-tight text-light-on-primary">FUSTECHHub</span>
         <span className="font-label text-label-sm leading-tight text-sky-bright">Agent Portal</span>

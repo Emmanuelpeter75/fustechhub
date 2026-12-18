@@ -22,7 +22,7 @@ export function AccommodationLayout() {
       <header className="sticky top-0 z-30 border-b border-glass-border/30 bg-hero-top">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-5 py-3.5">
           <Link to="/accommodation" className="flex items-center gap-2.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-bright">
-            <img src="/logo.png" alt="" aria-hidden="true" className="h-8 w-8 shrink-0 rounded-lg object-contain" />
+            <img loading="lazy" decoding="async" src="/logo.png" alt="" aria-hidden="true" className="h-8 w-8 shrink-0 rounded-lg object-contain" />
             <span className="font-headline text-title-md leading-none text-light-on-primary">FUSTECHHub</span>
           </Link>
           <nav aria-label="Accommodation" className="flex items-center gap-2">

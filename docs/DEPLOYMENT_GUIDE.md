@@ -32,6 +32,10 @@ Do this once. If you followed the earlier setup guides, everything is done.
    pnpm exec supabase functions deploy campusly-ingest --project-ref pcqghwkofiajfnigiyrv
    pnpm exec supabase functions deploy campusly-admin-test --project-ref pcqghwkofiajfnigiyrv
    pnpm exec supabase functions deploy campusly-admin --project-ref pcqghwkofiajfnigiyrv
+   pnpm exec supabase functions deploy agent-notify --project-ref pcqghwkofiajfnigiyrv
+   pnpm exec supabase functions deploy notify-update --project-ref pcqghwkofiajfnigiyrv
+   pnpm exec supabase functions deploy share-update --project-ref pcqghwkofiajfnigiyrv
+   pnpm exec supabase functions deploy share-image --project-ref pcqghwkofiajfnigiyrv
    ```
    Add `--use-api` to each command if Docker is not running.
 3. **Secrets.** See what is set with `pnpm exec supabase secrets list --project-ref pcqghwkofiajfnigiyrv`. You should see the B2 keys, `RESEND_API_KEY`, `EMAIL_FROM`, `APP_BASE_URL`, `NVIDIA_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY` and `CAMPUSLY_CRON_SECRET`. (Only names are shown, never values.)

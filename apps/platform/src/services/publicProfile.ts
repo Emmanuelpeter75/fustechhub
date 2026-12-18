@@ -14,6 +14,7 @@ interface PublicProfileRow {
   department: string | null;
   level: string | null;
   gender: string | null;
+  campus: string | null;
   bio: string | null;
   hobbies: string[] | null;
   anonymous_mode: boolean | null;
@@ -55,6 +56,7 @@ export async function fetchPublicProfile(studentId: string): Promise<StudentPrev
     department: anonymous ? null : row.department,
     level: row.level,
     gender: anonymous ? null : row.gender,
+    campus: anonymous ? null : row.campus,
     bio: anonymous ? null : row.bio,
     hobbies: anonymous ? [] : row.hobbies ?? [],
     isAnonymous: anonymous,

@@ -58,9 +58,13 @@ export default function HodDashboardPage() {
 
       {data?.map((item) => (
         <article key={item.id} className={`${cardClass} flex flex-col gap-3 overflow-hidden`}>
-          {item.cover_image_key && covers[item.cover_image_key] ? <img src={covers[item.cover_image_key]} alt="" className="h-40 w-full rounded-xl object-cover" /> : null}
+          {item.cover_image_key && covers[item.cover_image_key] ? <img loading="lazy" decoding="async" src={covers[item.cover_image_key]} alt="" className="h-40 w-full rounded-xl object-cover" /> : null}
           <div className="flex items-center gap-2">
             <span className="rounded-full bg-sky-tint px-2 py-0.5 font-label text-label-sm text-electric-blue">HOD</span>
+            <span className="inline-flex items-center gap-1 font-label text-label-sm tabular-nums text-light-on-surface-variant" aria-label={`${item.view_count ?? 0} views`}>
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span>
+              {(item.view_count ?? 0).toLocaleString('en-US')}
+            </span>
             <span className="font-body text-body-sm text-light-on-surface-variant">{formatDate(item.created_at)}</span>
           </div>
           <h3 className="font-headline text-title-md text-light-primary">{item.title}</h3>

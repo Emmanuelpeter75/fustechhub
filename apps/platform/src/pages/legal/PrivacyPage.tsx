@@ -11,7 +11,7 @@ const sections: LegalSection[] = [
     title: 'Information we collect',
     items: [
       'Account details: your email address and sign-in (authentication) data.',
-      'Profile details: your full name, username, faculty, department and level, gender (where you provide it), bio, hobbies and profile photo.',
+      'Profile details: your full name, username, faculty, department and level, campus, gender (where you provide it), bio, hobbies and profile photo.',
       'Your WhatsApp number, which you provide when setting up your profile.',
       'Accommodation listings and Updates that you or your agent or class representative submit, including any photos you upload.',
       'Your settings, such as theme, WhatsApp visibility, Anonymous Mode and the students you block.',

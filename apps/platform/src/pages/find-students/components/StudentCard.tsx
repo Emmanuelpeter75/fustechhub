@@ -1,5 +1,6 @@
 // apps/platform/src/pages/find-students/components/StudentCard.tsx (replace)
 import { useEffect, useState } from 'react';
+import { CampusBadge } from '../../../components/CampusBadge';
 import type { StudentPreview } from '../../../services/studentDirectory';
 
 interface StudentAvatarProps {
@@ -88,7 +89,15 @@ export function StudentCard({ student, onOpen }: StudentCardProps) {
         </div>
 
         {meta && <p className="truncate font-body text-body-sm text-light-on-surface-variant">{meta}</p>}
-        {student.level && <p className="font-label text-label-md text-light-secondary">{student.level}</p>}
+        {(student.level || student.campus) && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+            {student.level && <span className="font-label text-label-md text-light-secondary">{student.level}</span>}
+            {!student.isAnonymous && student.gender && (
+              <span className="font-label text-label-md text-light-on-surface-variant">{student.gender}</span>
+            )}
+            {!student.isAnonymous && <CampusBadge campus={student.campus} />}
+          </div>
+        )}
 
         {!student.isAnonymous && student.bio && (
           <p className="line-clamp-2 pt-0.5 font-body text-body-sm text-light-on-surface-variant">{student.bio}</p>

@@ -1,32 +1,28 @@
 import { db, type AccommodationListing } from '@fustechhub/shared';
 import { getMediaUrls } from './avatars';
 
-const HOMEPAGE_LISTING_LIMIT = 8;
+// The homepage shows the 5 newest approved listings.
+const HOMEPAGE_LISTING_LIMIT = 5;
 
 export async function fetchFeaturedAccommodation(): Promise<AccommodationListing[]> {
-  const { data, error } = await db
-    .from('accommodation_listings')
-    .select('id, title, property_type, area, travel_note, annual_price_naira, cover_image_url, features, image_keys')
-    .eq('is_published', true)
-    .order('created_at', { ascending: false })
-    .limit(HOMEPAGE_LISTING_LIMIT);
-
+  // Same approved-listings function the Accommodation page uses, so both always agree.
+  const { data, error } = await db.rpc('public_list_accommodation');
   if (error) throw new Error(error.message);
 
-  const rows = (data ?? []) as Array<Record<string, any>>;
-  // Listings submitted with private photos have no public cover address, so sign the first photo.
+  const rows = ((data ?? []) as Array<Record<string, any>>).slice(0, HOMEPAGE_LISTING_LIMIT);
+  // Photos are private. A photo that cannot be signed leaves a placeholder instead of breaking the section.
   const firstKeys = rows.filter((r) => !r.cover_image_url && r.image_keys?.[0]).map((r) => r.image_keys[0] as string);
-  const signed = firstKeys.length > 0 ? await getMediaUrls(firstKeys) : {};
+  const signed = firstKeys.length > 0 ? await getMediaUrls(firstKeys).catch(() => ({} as Record<string, string>)) : {};
 
   return rows.map((row) => ({
     id: row.id,
     title: row.title,
-    propertyType: row.property_type,
+    propertyType: '',
     area: row.area,
-    travelNote: row.travel_note,
+    travelNote: null,
     annualPriceNaira: row.annual_price_naira,
     coverImageUrl: row.cover_image_url ?? (row.image_keys?.[0] ? signed[row.image_keys[0]] ?? null : null),
-    features: row.features,
+    features: row.facilities ?? [],
   }));
 }
 

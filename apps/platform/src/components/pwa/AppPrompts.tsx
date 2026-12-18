@@ -2,41 +2,30 @@
 // Shows at most one prompt at a time for signed-in students:
 //  1. Install the app (Android and desktop: one tap; iPhone: how to add it to the Home Screen).
 //  2. Turn on notifications (opt-in, after an explanation). Only offered once the app is installed on iPhone.
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useSession } from '../../hooks/useSession';
 import { cardClass } from '../../lib/ui';
-import { enableNotifications, isInstalled, isIOS, isPushSupported, registerServiceWorker, saveSubscription } from '../../lib/push';
+import { dismissForWeek, getInstallSnapshot, isDismissedForWeek, isInstalled, promptInstall, subscribeInstall } from '../../lib/install';
+import { enableNotifications, isIOS, isPushSupported, registerServiceWorker, saveSubscription } from '../../lib/push';
 
-const INSTALL_DISMISSED = 'fustechhub:install-dismissed';
-const NOTIFY_DISMISSED = 'fustechhub:notify-dismissed';
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
+// Keys hold the time until which the prompt stays hidden. "Not now" hides it for 7 days.
+const INSTALL_DISMISSED = 'fustechhub:install-dismissed-until';
+const NOTIFY_DISMISSED = 'fustechhub:notify-dismissed-until';
 
 export function AppPrompts() {
   const { session } = useSession();
   const userId = session?.user.id ?? null;
-  const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
-  const [installHidden, setInstallHidden] = useState(() => localStorage.getItem(INSTALL_DISMISSED) === '1' || isInstalled());
-  const [notifyHidden, setNotifyHidden] = useState(() => localStorage.getItem(NOTIFY_DISMISSED) === '1');
+  const installEvent = useSyncExternalStore(subscribeInstall, getInstallSnapshot, () => null);
+  const [installHidden, setInstallHidden] = useState(() => isDismissedForWeek(INSTALL_DISMISSED) || isInstalled());
+  const [notifyHidden, setNotifyHidden] = useState(() => isDismissedForWeek(NOTIFY_DISMISSED));
   const [notifyBusy, setNotifyBusy] = useState(false);
   const [notifyError, setNotifyError] = useState<string | null>(null);
 
-  // Capture the browser's install prompt (Android and desktop Chrome or Edge).
+  // Hide the install card once the app is installed.
   useEffect(() => {
-    const onPrompt = (event: Event) => {
-      event.preventDefault();
-      setInstallEvent(event as BeforeInstallPromptEvent);
-    };
     const onInstalled = () => setInstallHidden(true);
-    window.addEventListener('beforeinstallprompt', onPrompt);
     window.addEventListener('appinstalled', onInstalled);
-    return () => {
-      window.removeEventListener('beforeinstallprompt', onPrompt);
-      window.removeEventListener('appinstalled', onInstalled);
-    };
+    return () => window.removeEventListener('appinstalled', onInstalled);
   }, []);
 
   // Register the service worker, and refresh the saved subscription if permission was already given.
@@ -58,7 +47,7 @@ export function AppPrompts() {
 
   if (showInstall) {
     const dismiss = () => {
-      localStorage.setItem(INSTALL_DISMISSED, '1');
+      dismissForWeek(INSTALL_DISMISSED);
       setInstallHidden(true);
     };
     return (
@@ -80,10 +69,8 @@ export function AppPrompts() {
             <button
               type="button"
               onClick={async () => {
-                await installEvent.prompt();
-                const { outcome } = await installEvent.userChoice;
+                const outcome = await promptInstall();
                 if (outcome === 'accepted') setInstallHidden(true);
-                setInstallEvent(null);
               }}
               className="flex-1 rounded-full bg-electric-blue px-4 py-2.5 font-label text-label-lg text-light-on-primary hover:bg-electric-blue-hover"
             >
@@ -99,7 +86,7 @@ export function AppPrompts() {
   }
 
   const dismissNotify = () => {
-    localStorage.setItem(NOTIFY_DISMISSED, '1');
+    dismissForWeek(NOTIFY_DISMISSED);
     setNotifyHidden(true);
   };
 

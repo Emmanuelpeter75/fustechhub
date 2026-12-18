@@ -9,6 +9,8 @@ import {
   type BlockedStudent,
 } from '../../services/account';
 import { getAvatarUrls } from '../../services/avatars';
+import { InstallAppButton } from '../../components/pwa/InstallAppButton';
+import { enableNotifications, isIOS, isPushSupported } from '../../lib/push';
 
 interface BlockedView extends BlockedStudent {
   avatarUrl: string | null;
@@ -258,6 +260,25 @@ export default function SettingsPage() {
 
       <hr className="border-light-outline-variant/60" />
 
+      {/* Notifications and install */}
+      <section aria-labelledby="notifications-heading" className="flex flex-col gap-3.5">
+        <div className="flex flex-col gap-1">
+          <h2 id="notifications-heading" className="font-headline text-headline-sm text-light-primary">
+            Notifications and App
+          </h2>
+          <p className="font-body text-body-sm text-light-on-surface-variant">
+            Get a device notification when Admin or an HOD publishes an update.
+          </p>
+        </div>
+        <NotificationControl userId={session?.user.id ?? null} />
+        <div className="flex flex-col gap-1.5">
+          <p className="font-body text-body-sm text-light-secondary">Add FUSTECHHub to your device to open it like an app.</p>
+          <InstallAppButton />
+        </div>
+      </section>
+
+      <hr className="border-light-outline-variant/60" />
+
       {/* Blocked accounts */}
       <section aria-labelledby="blocked-heading" className="flex flex-col gap-3.5">
         <div className="flex flex-col gap-1">
@@ -293,7 +314,7 @@ export default function SettingsPage() {
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-light-outline-variant/60 bg-light-surface-container">
                     {student.avatarUrl ? (
-                      <img src={student.avatarUrl} alt="" className="h-full w-full object-cover" />
+                      <img loading="lazy" decoding="async" src={student.avatarUrl} alt="" className="h-full w-full object-cover" />
                     ) : (
                       <span className="font-label text-label-md text-light-on-surface-variant">
                         {student.fullName.charAt(0).toUpperCase()}
@@ -358,6 +379,60 @@ export default function SettingsPage() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function NotificationControl({ userId }: { userId: string | null }) {
+  const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>(() =>
+    isPushSupported() ? Notification.permission : 'unsupported',
+  );
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (permission === 'unsupported') {
+    return (
+      <p className="font-body text-body-sm text-light-on-surface-variant text-pretty">
+        {isIOS()
+          ? 'On iPhone, add FUSTECHHub to your Home Screen first, then open it from there to turn on notifications.'
+          : 'Notifications are not available in this browser.'}
+      </p>
+    );
+  }
+  if (permission === 'granted') {
+    return <p className="font-body text-body-sm text-light-secondary">Notifications are on for this device.</p>;
+  }
+  if (permission === 'denied') {
+    return (
+      <p className="font-body text-body-sm text-light-on-surface-variant text-pretty">
+        Notifications are blocked. Allow them in your browser or phone settings for FUSTECHHub, then reload this page.
+      </p>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <button
+        type="button"
+        disabled={busy || !userId}
+        onClick={async () => {
+          if (!userId) return;
+          setBusy(true);
+          setError(null);
+          try {
+            await enableNotifications(userId);
+          } catch (caught) {
+            setError(caught instanceof Error ? caught.message : 'Notifications could not be turned on.');
+          } finally {
+            setPermission(Notification.permission);
+            setBusy(false);
+          }
+        }}
+        className="self-start rounded-full bg-electric-blue px-5 py-2.5 font-label text-label-lg text-light-on-primary hover:bg-electric-blue-hover disabled:opacity-60"
+      >
+        {busy ? 'Turning on…' : 'Turn on notifications'}
+      </button>
+      {error ? <p role="alert" className="font-body text-body-sm text-light-error">{error}</p> : null}
     </div>
   );
 }

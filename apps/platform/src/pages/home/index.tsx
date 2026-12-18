@@ -1,3 +1,4 @@
+import { InstallAppButton } from '../../components/pwa/InstallAppButton';
 import { AboutSection } from './AboutSection';
 import { AccommodationSection } from './AccommodationSection';
 import { CampusMapSection } from './CampusMapSection';
@@ -11,6 +12,9 @@ export default function HomePage() {
   return (
     <div className="flex flex-col gap-10">
       <HeroSection />
+      <div className="-mt-6 flex justify-center">
+        <InstallAppButton />
+      </div>
       <ResumptionGuideLink />
       <LatestUpdatesSection />
       <StudentsSection />

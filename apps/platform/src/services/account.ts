@@ -15,6 +15,7 @@ export interface ProfileDetailsInput {
   faculty: string;
   department: string;
   level: string;
+  campus: string;
   bio: string;
   hobbies: string[];
   whatsappNumber: string; // E.164, for example +2348012345678
@@ -65,6 +66,7 @@ export async function updateProfileDetails(userId: string, input: ProfileDetails
       faculty: input.faculty,
       department: input.department,
       level: input.level,
+      campus: input.campus,
       bio: input.bio,
       hobbies: input.hobbies,
       updated_at: now,

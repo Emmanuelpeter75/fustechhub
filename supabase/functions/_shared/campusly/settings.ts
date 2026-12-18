@@ -5,6 +5,8 @@ export interface CampuslySettings {
   maintenance_message: string;
   daily_limit: number;
   max_upload_mb: number;
+  /** Lets Campusly check trusted web sources when its own knowledge is not enough. */
+  live_search: boolean;
 }
 
 export const DEFAULT_SETTINGS: CampuslySettings = {
@@ -12,6 +14,7 @@ export const DEFAULT_SETTINGS: CampuslySettings = {
   maintenance_message: 'Campusly AI is temporarily unavailable while we make improvements. Please check back soon.',
   daily_limit: 10,
   max_upload_mb: 4,
+  live_search: true,
 };
 
 // deno-lint-ignore no-explicit-any
@@ -20,13 +23,14 @@ type Db = any;
 /** Reads the settings. If the table is missing or unreadable the defaults are used, so chat keeps working. */
 export async function loadSettings(db: Db): Promise<CampuslySettings> {
   try {
-    const { data, error } = await db.from('campusly_settings').select('enabled,maintenance_message,daily_limit,max_upload_mb').eq('id', true).maybeSingle();
+    const { data, error } = await db.from('campusly_settings').select('*').eq('id', true).maybeSingle();
     if (error || !data) return DEFAULT_SETTINGS;
     return {
       enabled: data.enabled !== false,
       maintenance_message: typeof data.maintenance_message === 'string' && data.maintenance_message.trim() ? data.maintenance_message : DEFAULT_SETTINGS.maintenance_message,
       daily_limit: Number.isInteger(data.daily_limit) ? data.daily_limit : DEFAULT_SETTINGS.daily_limit,
       max_upload_mb: Number.isInteger(data.max_upload_mb) ? data.max_upload_mb : DEFAULT_SETTINGS.max_upload_mb,
+      live_search: data.live_search !== false,
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -43,5 +47,6 @@ export function validateSettings(input: unknown): { ok: true; value: CampuslySet
   if (!Number.isInteger(limit) || limit < 1 || limit > 500) return { ok: false, error: 'The daily limit must be a whole number from 1 to 500.' };
   const upload = Number(i.max_upload_mb);
   if (!Number.isInteger(upload) || upload < 1 || upload > 10) return { ok: false, error: 'The maximum upload must be a whole number from 1 to 10 MB.' };
-  return { ok: true, value: { enabled: i.enabled, maintenance_message: message, daily_limit: limit, max_upload_mb: upload } };
+  if (i.live_search !== undefined && typeof i.live_search !== 'boolean') return { ok: false, error: 'Choose whether live web search is on or off.' };
+  return { ok: true, value: { enabled: i.enabled, maintenance_message: message, daily_limit: limit, max_upload_mb: upload, live_search: i.live_search !== false } };
 }

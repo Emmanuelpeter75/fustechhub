@@ -11,6 +11,7 @@ export interface StudentFilters {
   department: string;
   level: string;
   gender: string;
+  campus: string;
   hobbies: string[];
 }
 
@@ -19,6 +20,7 @@ export const EMPTY_FILTERS: StudentFilters = {
   department: '',
   level: '',
   gender: '',
+  campus: '',
   hobbies: [],
 };
 
@@ -31,6 +33,7 @@ export interface StudentPreview {
   department: string | null;
   level: string | null;
   gender: string | null;
+  campus: string | null;
   bio: string | null;
   hobbies: string[];
   isAnonymous: boolean;
@@ -47,6 +50,7 @@ interface DirectoryRow {
   department: string | null;
   level: string | null;
   gender: string | null;
+  campus: string | null;
   bio: string | null;
   hobbies: string[] | null;
   anonymous_mode: boolean | null;
@@ -63,6 +67,7 @@ export function countActiveFilters(filters: StudentFilters): number {
     (filters.department ? 1 : 0) +
     (filters.level ? 1 : 0) +
     (filters.gender ? 1 : 0) +
+    (filters.campus ? 1 : 0) +
     filters.hobbies.length
   );
 }
@@ -91,6 +96,7 @@ function toPreview(row: DirectoryRow, avatarUrls: Record<string, string>): Stude
     department: anonymous ? null : row.department,
     level: row.level,
     gender: anonymous ? null : row.gender,
+    campus: anonymous ? null : row.campus,
     bio: anonymous ? null : row.bio,
     hobbies: anonymous ? [] : row.hobbies ?? [],
     isAnonymous: anonymous,
@@ -111,6 +117,7 @@ export async function fetchStudentPage(args: {
     p_department: args.filters.department || undefined,
     p_level: args.filters.level || undefined,
     p_gender: args.filters.gender || undefined,
+    p_campus: args.filters.campus || undefined,
     p_hobbies: args.filters.hobbies.length > 0 ? args.filters.hobbies : undefined,
     p_sort: args.sort,
     p_limit: PAGE_SIZE,

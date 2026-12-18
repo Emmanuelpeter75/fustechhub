@@ -20,7 +20,7 @@ export interface SourceRow {
   id: string;
   slug: string;
   name: string;
-  kind: 'official_website' | 'external' | 'fustechhub';
+  kind: 'official_website' | 'external' | 'fustechhub' | 'manual';
   trust: string;
   base_url: string | null;
   max_pages: number;
@@ -115,6 +115,73 @@ async function fetchText(url: string, timeoutMs = 15_000): Promise<{ ok: boolean
   } finally {
     clearTimeout(timer);
   }
+}
+
+// ---------------------------------------------------------------- reader fallback
+// Some sites need JavaScript or block plain downloads. A page-reader service opens the page like a
+// browser and returns its text. It is used only when a direct download fails or comes back empty.
+const READER_BASE = 'https://r.jina.ai/';
+
+export function parseReaderOutput(raw: string): { title: string; text: string; links: string[] } {
+  const title = /^Title:\s*(.+)$/m.exec(raw)?.[1]?.trim() ?? '';
+  const marker = raw.indexOf('Markdown Content:');
+  const body = marker >= 0 ? raw.slice(marker + 'Markdown Content:'.length) : raw;
+  const links = [...body.replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').matchAll(/\]\((https?:\/\/[^)\s]+)\)/g)].map((m) => m[1]);
+  const text = body
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/^#{1,6}\s*/gm, '')
+    .replace(/[*_`]{1,3}/g, '')
+    .split('\n')
+    .map((l) => l.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .join('\n');
+  return { title, text, links: [...new Set(links)] };
+}
+
+export async function fetchViaReader(url: string): Promise<{ ok: boolean; title: string; text: string; links: string[]; error: string }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 40_000);
+  try {
+    const headers: Record<string, string> = { Accept: 'text/plain', 'User-Agent': USER_AGENT };
+    const key = Deno_env('JINA_API_KEY');
+    if (key) headers.Authorization = `Bearer ${key}`;
+    const response = await fetch(`${READER_BASE}${url}`, { headers, signal: controller.signal });
+    if (!response.ok) return { ok: false, title: '', text: '', links: [], error: `reader HTTP ${response.status}` };
+    const parsed = parseReaderOutput((await response.text()).slice(0, MAX_HTML_BYTES));
+    if (parsed.text.length < 120) return { ok: false, ...parsed, error: 'reader returned too little text' };
+    return { ok: true, ...parsed, error: '' };
+  } catch (error) {
+    return { ok: false, title: '', text: '', links: [], error: `reader failed: ${(error as Error).message}` };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function Deno_env(name: string): string | undefined {
+  const g = globalThis as unknown as { Deno?: { env: { get(n: string): string | undefined } }; process?: { env: Record<string, string | undefined> } };
+  const v = g.Deno ? g.Deno.env.get(name) : g.process?.env[name];
+  return v && v.trim() ? v.trim() : undefined;
+}
+
+/** Reads one page: direct download first, then the page reader. Throws a plain-language error. */
+export async function readPage(url: string): Promise<{ title: string; text: string; published: string | null; via: 'direct' | 'reader' }> {
+  let directError = '';
+  try {
+    const page = await fetchText(url);
+    if (page.ok && (/html/i.test(page.type) || /<html/i.test(page.text))) {
+      const parsed = htmlToText(page.text);
+      if (parsed.text.length >= 120 && !BLOCK_HINT.test(parsed.text.slice(0, 400))) return { ...parsed, via: 'direct' };
+      directError = 'the page had too little readable text or a bot check';
+    } else {
+      directError = page.ok ? 'not a web page' : `HTTP ${page.status}`;
+    }
+  } catch (error) {
+    directError = (error as Error).message;
+  }
+  const reader = await fetchViaReader(url);
+  if (reader.ok) return { title: reader.title, text: reader.text, published: null, via: 'reader' };
+  throw new Error(`Could not read this page (${directError}; ${reader.error}).`);
 }
 
 // ---------------------------------------------------------------- discovery
@@ -335,13 +402,22 @@ export async function ingestWebsite(db: Db, source: SourceRow, log: (s: string) 
     }
   }
   if (found.size === 0) {
+    let links: string[] = [];
     try {
       const home = await fetchText(source.base_url);
-      for (const link of extractLinks(home.text, source.base_url)) found.set(link, undefined);
-      summary.notes.push('No sitemap or feed found; used links from the home page.');
-    } catch (error) {
-      throw new Error(`The website could not be reached: ${(error as Error).message}`);
+      links = extractLinks(home.text, source.base_url);
+    } catch {
+      /* the page reader is tried next */
     }
+    if (links.length === 0) {
+      const reader = await fetchViaReader(source.base_url);
+      links = reader.links;
+      if (reader.ok) summary.notes.push('The home page was read with the page reader.');
+      else if (links.length === 0) throw new Error(`The website could not be reached (${reader.error}).`);
+    }
+    found.set(source.base_url, undefined);
+    for (const link of links) found.set(link, undefined);
+    summary.notes.push('No sitemap or feed found; used links from the home page.');
   }
 
   const urls = [...found.keys()]
@@ -373,18 +449,8 @@ export async function ingestWebsite(db: Db, source: SourceRow, log: (s: string) 
     work += 1;
     await sleep(delay);
     try {
-      const page = await fetchText(url);
-      if (!page.ok) throw new Error(`HTTP ${page.status}`);
-      let doc: DocInput;
-      if (/^image\/(png|jpe?g)/i.test(page.type)) {
-        throw new Error('Image pages are skipped in website crawling.');
-      } else if (/html/i.test(page.type) || /<html/i.test(page.text)) {
-        const parsed = htmlToText(page.text);
-        if (parsed.text.length < 120) throw new Error('Too little readable text.');
-        doc = { url, title: parsed.title, text: parsed.text, category: 'website', publishedAt: parsed.published ?? (lastmod && !Number.isNaN(Date.parse(lastmod)) ? new Date(lastmod).toISOString() : null) };
-      } else {
-        throw new Error(`Unsupported content type ${page.type || 'unknown'}.`);
-      }
+      const parsed = await readPage(url);
+      const doc: DocInput = { url, title: parsed.title, text: parsed.text, category: 'website', publishedAt: parsed.published ?? (lastmod && !Number.isNaN(Date.parse(lastmod)) ? new Date(lastmod).toISOString() : null) };
       const outcome = await storeDocument(db, source, doc);
       summary[outcome] += 1;
     } catch (error) {
@@ -584,6 +650,12 @@ export async function diagnoseWebsite(baseUrl: string): Promise<{ steps: DiagSte
   }
 
   say('Summary', candidates.length > 0, candidates.length > 0 ? `Campusly can see about ${candidates.length} page(s) to read.` : 'Campusly found no pages it is allowed to read.');
+  try {
+    const reader = await fetchViaReader(baseUrl);
+    steps.push({ name: 'Page reader (backup method)', ok: reader.ok, detail: reader.ok ? `Worked: ${reader.text.length} characters read from the home page.` : `Did not work: ${reader.error}.` });
+  } catch (error) {
+    steps.push({ name: 'Page reader (backup method)', ok: false, detail: (error as Error).message });
+  }
   return { steps, samples: candidates.slice(0, 10) };
 }
 
@@ -596,10 +668,35 @@ export async function addWebsitePage(db: Db, source: SourceRow, pageUrl: string)
   if (!isCrawlable(target.toString(), base.hostname)) throw new Error('That address is not on the official website, or is a login or file page.');
   const robots = await fetchText(`${base.origin}/robots.txt`).then((r) => (r.ok ? parseRobots(r.text) : parseRobots(''))).catch(() => parseRobots(''));
   if (!robots.allowed(target.pathname)) throw new Error('The website asks automatic readers not to read that page.');
-  const page = await fetchText(target.toString());
-  if (!page.ok) throw new Error(`The page answered with error ${page.status}.`);
-  const parsed = htmlToText(page.text);
-  if (parsed.text.length < 120) throw new Error('That page has too little readable text (it may need JavaScript).');
+  const parsed = await readPage(target.toString());
   const outcome = await storeDocument(db, source, { url: target.toString(), title: parsed.title, text: parsed.text, category: 'website', publishedAt: parsed.published });
   return { outcome, title: parsed.title, characters: parsed.text.length };
+}
+
+// ---------------------------------------------------------------- admin knowledge base
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function saveKnowledge(db: Db, source: SourceRow, input: { id?: string; title: string; text: string }): Promise<{ id: string; outcome: Outcome }> {
+  const title = input.title.trim();
+  const text = input.text.trim();
+  if (title.length < 3 || title.length > 150) throw new Error('The title must be between 3 and 150 characters.');
+  if (text.length < 20) throw new Error('Write a little more. The text must be at least 20 characters.');
+  if (text.length > 30_000) throw new Error('That entry is too long. Keep it under 30,000 characters or split it in two.');
+  const id = input.id && UUID.test(input.id) ? input.id : crypto.randomUUID();
+  const outcome = await storeDocument(db, source, { url: `knowledge:${id}`, title, text, category: 'admin', publishedAt: null, metadata: { text } });
+  return { id, outcome };
+}
+
+export async function listKnowledge(db: Db, source: SourceRow) {
+  const { data, error } = await db.from('kb_documents').select('url,title,status,error,retrieved_at,metadata').eq('source_id', source.id).order('retrieved_at', { ascending: false }).limit(200);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((d: { url: string; title: string; status: string; error: string | null; retrieved_at: string; metadata: { text?: string } | null }) => ({
+    id: d.url.replace(/^knowledge:/, ''), title: d.title, text: d.metadata?.text ?? '', status: d.status, error: d.error, updated: d.retrieved_at,
+  }));
+}
+
+export async function deleteKnowledge(db: Db, source: SourceRow, id: string): Promise<void> {
+  if (!UUID.test(id)) throw new Error('Unknown entry.');
+  const { error } = await db.from('kb_documents').delete().eq('source_id', source.id).eq('url', `knowledge:${id}`);
+  if (error) throw new Error(error.message);
 }

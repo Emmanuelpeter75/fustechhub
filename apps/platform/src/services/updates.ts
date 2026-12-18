@@ -15,6 +15,7 @@ export interface UpdateItem {
   created_at: string;
   updated_at: string;
   is_pinned: boolean;
+  view_count: number;
 }
 
 export interface UpdateInput {
@@ -62,6 +63,13 @@ export async function createUpdate(input: UpdateInput): Promise<string> {
   const { data, error } = await db.from('updates').insert(toRow(input)).select('id').single();
   if (error) throw new Error(readable(error.message));
   return (data as { id: string }).id;
+}
+
+// Counts one view per signed-in user. Repeat calls for the same update do not add to the count.
+export async function recordUpdateView(id: string): Promise<number | null> {
+  const { data, error } = await db.rpc('record_update_view', { p_update_id: id });
+  if (error) return null;
+  return typeof data === 'number' ? data : null;
 }
 
 export async function fetchPinnedUpdates(): Promise<UpdateItem[]> {

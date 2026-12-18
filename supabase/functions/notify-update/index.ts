@@ -1,10 +1,10 @@
-// supabase/functions/notify-update/index.ts (NEW)
+// supabase/functions/notify-update/index.ts (UPDATED)
 // Sends a device notification to every opted-in active student when an update is published.
 // The caller must be the publisher of the update.
 // Secrets needed: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (e.g. mailto:you@example.com).
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import webpush from 'npm:web-push@3.6.7';
 import { corsHeaders } from '../_shared/cors.ts';
+import { PushError, sendWebPush } from '../_shared/webpush.ts';
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -37,7 +37,7 @@ Deno.serve(async (req) => {
   const privateKey = Deno.env.get('VAPID_PRIVATE_KEY');
   const subject = Deno.env.get('VAPID_SUBJECT');
   if (!publicKey || !privateKey || !subject) {
-    return json({ error: 'Notifications are not configured.' }, 500);
+    return json({ error: 'Notifications are not configured on the server.' }, 500);
   }
 
   // 1. Confirm the caller is signed in and is the publisher of this update.
@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
     .eq('profiles.status', 'active');
   if (error) return json({ error: 'Could not load subscribers.' }, 500);
 
-  webpush.setVapidDetails(subject, publicKey, privateKey);
+  const vapid = { subject, publicKey, privateKey };
   const payload = JSON.stringify({
     title: update.title,
     body: (update.body ?? '').slice(0, 140),
@@ -65,20 +65,20 @@ Deno.serve(async (req) => {
   });
 
   let sent = 0;
+  let failed = 0;
   const expired: string[] = [];
+  const errors = new Set<string>();
   await Promise.all(
     (subs ?? []).map(async (s) => {
       try {
-        await webpush.sendNotification(
-          { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-          payload,
-          { TTL: 60 * 60 * 24 },
-        );
+        await sendWebPush({ endpoint: s.endpoint, p256dh: s.p256dh, auth: s.auth }, payload, vapid);
         sent += 1;
       } catch (err) {
-        const code = (err as { statusCode?: number }).statusCode;
+        failed += 1;
+        const code = err instanceof PushError ? err.statusCode : 0;
         // 404 and 410 mean the device has unsubscribed. Remove those rows.
         if (code === 404 || code === 410) expired.push(s.endpoint);
+        else errors.add(err instanceof PushError ? `Push service returned ${code}.` : 'Could not encrypt or send to a device.');
       }
     }),
   );
@@ -86,5 +86,11 @@ Deno.serve(async (req) => {
   if (expired.length > 0) {
     await admin.from('push_subscriptions').delete().in('endpoint', expired);
   }
-  return json({ sent, removed: expired.length });
+  return json({
+    sent,
+    failed,
+    removed: expired.length,
+    total: (subs ?? []).length,
+    errors: [...errors].slice(0, 3),
+  });
 });

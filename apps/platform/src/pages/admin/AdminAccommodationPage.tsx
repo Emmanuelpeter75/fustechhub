@@ -49,7 +49,7 @@ function Photos({ keys, urls, label }: { keys: string[]; urls: Record<string, st
       <span className="font-label text-label-sm uppercase tracking-wide text-light-on-surface-variant">{label}</span>
       <div className="flex gap-2 overflow-x-auto">
         {keys.map((k) => (urls[k]
-          ? <img key={k} src={urls[k]} alt="" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
+          ? <img loading="lazy" decoding="async" key={k} src={urls[k]} alt="" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
           : <div key={k} className="h-20 w-20 shrink-0 rounded-lg bg-light-surface-container" />))}
       </div>
     </div>
@@ -135,7 +135,7 @@ export default function AdminAccommodationPage() {
   }) {
     return (
       <article className={`${cardClass} flex flex-col gap-3 overflow-hidden`}>
-        {image ? <img src={image} alt="" className="h-36 w-full rounded-xl object-cover" /> : <div className="h-36 w-full rounded-xl bg-light-surface-container" />}
+        {image ? <img loading="lazy" decoding="async" src={image} alt="" className="h-36 w-full rounded-xl object-cover" /> : <div className="h-36 w-full rounded-xl bg-light-surface-container" />}
         <div className="flex flex-col gap-0.5">
           {tag ? <span className="self-start rounded-full bg-sky-tint px-2 py-0.5 font-label text-label-sm text-electric-blue">{tag}</span> : null}
           <h3 className="font-label text-label-lg text-light-primary">{title}</h3>

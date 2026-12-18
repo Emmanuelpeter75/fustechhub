@@ -37,7 +37,7 @@ export function LatestUpdatesSection() {
               to={`/updates?open=${item.id}`}
               className="flex w-64 shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-light-outline-variant bg-light-surface-container-lowest transition-colors duration-state-change hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-blue"
             >
-              {cover ? <img src={cover} alt="" className="h-28 w-full object-cover" /> : null}
+              {cover ? <img loading="lazy" decoding="async" src={cover} alt="" className="h-28 w-full object-cover" /> : null}
               <div className="flex flex-1 flex-col gap-1.5 p-4">
                 <div className="flex items-center gap-2">
                   {isNew ? <span className="rounded-full bg-electric-blue px-2 py-0.5 font-label text-label-sm text-light-on-primary">New</span> : null}

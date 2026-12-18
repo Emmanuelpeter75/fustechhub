@@ -1,91 +1,106 @@
-// apps/platform/src/app/router.tsx (replace)
+// apps/platform/src/app/router.tsx (UPDATED)
+// Each page is its own chunk, so students download only the pages they open.
+// Layouts and guards stay eager so the navigation shell never flickers.
+import { lazy, Suspense, type ReactNode } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
 import { AppLayout } from './layout/AppLayout';
 import { RequireSession } from './RequireSession';
-import HomePage from '../pages/home';
-import MyProfilePage from '../pages/my-profile';
-import AccommodationPage from '../pages/accommodation';
-import PropertyDetailsPage from '../pages/accommodation/PropertyDetailsPage';
 import { AccommodationLayout } from './layout/AccommodationLayout';
 import { RequireAgent } from '../pages/agent/RequireAgent';
-import AgentLayout from '../pages/agent/AgentLayout';
-import AgentRegisterPage from '../pages/agent/AgentRegisterPage';
-import AgentVerifyPage from '../pages/agent/AgentVerifyPage';
-import AgentLoginPage from '../pages/agent/AgentLoginPage';
-import AgentForgotPasswordPage from '../pages/agent/AgentForgotPasswordPage';
-import AgentResetPasswordPage from '../pages/agent/AgentResetPasswordPage';
-import AgentDashboardPage from '../pages/agent/AgentDashboardPage';
-import AgentListingsPage from '../pages/agent/AgentListingsPage';
-import AgentAddListingPage from '../pages/agent/AgentAddListingPage';
-import AgentEditListingPage from '../pages/agent/AgentEditListingPage';
-import AgentDeleteListingPage from '../pages/agent/AgentDeleteListingPage';
-import AgentSettingsPage from '../pages/agent/AgentSettingsPage';
-import UpdatesPage from '../pages/updates';
-import CampusMapPage from '../pages/campus-map';
-import AdminAgentsPage from '../pages/admin/AdminAgentsPage';
-import PrivacyPage from '../pages/legal/PrivacyPage';
-import TermsPage from '../pages/legal/TermsPage';
-import ContactPage from '../pages/legal/ContactPage';
-import CampuslyPage from '../pages/campusly';
-import SettingsPage from '../pages/settings';
 import { RequireAdmin } from '../pages/admin/RequireAdmin';
 import { AdminLayout } from '../pages/admin/AdminLayout';
-import AdminLoginPage from '../pages/admin/AdminLoginPage';
-import AdminOverviewPage from '../pages/admin/AdminOverviewPage';
-import AdminStudentsPage from '../pages/admin/AdminStudentsPage';
-import AdminUpdatesPage from '../pages/admin/AdminUpdatesPage';
-import AdminAccommodationPage from '../pages/admin/AdminAccommodationPage';
-import AdminHodPage from '../pages/admin/AdminHodPage';
-import AdminSettingsPage from '../pages/admin/AdminSettingsPage';
-import AdminCampuslyPage from '../pages/admin/AdminCampuslyPage';
 import { RequireHod } from '../pages/hod/RequireHod';
-import HodDashboardPage from '../pages/hod/HodDashboardPage';
-import HodAcceptPage from '../pages/hod/HodAcceptPage';
-import AccountSuspendedPage from '../pages/account-suspended/AccountSuspendedPage';
-import SignUpPage from '../pages/sign-up/SignUpPage';
-import ProfileSetupPage from '../pages/profile-setup/ProfileSetupPage';
-import LoginPage from '../pages/login/LoginPage';
-import ResetPasswordPage from '../pages/reset-password/ResetPasswordPage';
-import FindStudentsPage from '../pages/find-students/FindStudentsPage';
-import StudentProfilePage from '../pages/student-profile/StudentProfilePage';
+
+const HomePage = lazy(() => import('../pages/home'));
+const MyProfilePage = lazy(() => import('../pages/my-profile'));
+const AccommodationPage = lazy(() => import('../pages/accommodation'));
+const PropertyDetailsPage = lazy(() => import('../pages/accommodation/PropertyDetailsPage'));
+const AgentLayout = lazy(() => import('../pages/agent/AgentLayout'));
+const AgentRegisterPage = lazy(() => import('../pages/agent/AgentRegisterPage'));
+const AgentVerifyPage = lazy(() => import('../pages/agent/AgentVerifyPage'));
+const AgentLoginPage = lazy(() => import('../pages/agent/AgentLoginPage'));
+const AgentForgotPasswordPage = lazy(() => import('../pages/agent/AgentForgotPasswordPage'));
+const AgentResetPasswordPage = lazy(() => import('../pages/agent/AgentResetPasswordPage'));
+const AgentDashboardPage = lazy(() => import('../pages/agent/AgentDashboardPage'));
+const AgentListingsPage = lazy(() => import('../pages/agent/AgentListingsPage'));
+const AgentAddListingPage = lazy(() => import('../pages/agent/AgentAddListingPage'));
+const AgentEditListingPage = lazy(() => import('../pages/agent/AgentEditListingPage'));
+const AgentDeleteListingPage = lazy(() => import('../pages/agent/AgentDeleteListingPage'));
+const AgentSettingsPage = lazy(() => import('../pages/agent/AgentSettingsPage'));
+const UpdatesPage = lazy(() => import('../pages/updates'));
+const CampusMapPage = lazy(() => import('../pages/campus-map'));
+const AdminAgentsPage = lazy(() => import('../pages/admin/AdminAgentsPage'));
+const PrivacyPage = lazy(() => import('../pages/legal/PrivacyPage'));
+const TermsPage = lazy(() => import('../pages/legal/TermsPage'));
+const ContactPage = lazy(() => import('../pages/legal/ContactPage'));
+const CampuslyPage = lazy(() => import('../pages/campusly'));
+const SettingsPage = lazy(() => import('../pages/settings'));
+const AdminLoginPage = lazy(() => import('../pages/admin/AdminLoginPage'));
+const AdminOverviewPage = lazy(() => import('../pages/admin/AdminOverviewPage'));
+const AdminStudentsPage = lazy(() => import('../pages/admin/AdminStudentsPage'));
+const AdminUpdatesPage = lazy(() => import('../pages/admin/AdminUpdatesPage'));
+const AdminAccommodationPage = lazy(() => import('../pages/admin/AdminAccommodationPage'));
+const AdminHodPage = lazy(() => import('../pages/admin/AdminHodPage'));
+const AdminSettingsPage = lazy(() => import('../pages/admin/AdminSettingsPage'));
+const AdminCampuslyPage = lazy(() => import('../pages/admin/AdminCampuslyPage'));
+const HodDashboardPage = lazy(() => import('../pages/hod/HodDashboardPage'));
+const HodAcceptPage = lazy(() => import('../pages/hod/HodAcceptPage'));
+const AccountSuspendedPage = lazy(() => import('../pages/account-suspended/AccountSuspendedPage'));
+const SignUpPage = lazy(() => import('../pages/sign-up/SignUpPage'));
+const ProfileSetupPage = lazy(() => import('../pages/profile-setup/ProfileSetupPage'));
+const LoginPage = lazy(() => import('../pages/login/LoginPage'));
+const ResetPasswordPage = lazy(() => import('../pages/reset-password/ResetPasswordPage'));
+const FindStudentsPage = lazy(() => import('../pages/find-students/FindStudentsPage'));
+const StudentProfilePage = lazy(() => import('../pages/student-profile/StudentProfilePage'));
+
+function PageFallback() {
+  return (
+    <div role="status" aria-live="polite" className="flex min-h-[40vh] items-center justify-center font-body text-body-md text-light-on-surface-variant">
+      <span>Loading…</span>
+    </div>
+  );
+}
+
+// Wraps a lazily loaded page so it can suspend without blanking the layout around it.
+const page = (node: ReactNode) => <Suspense fallback={<PageFallback />}>{node}</Suspense>;
 
 export const router = createBrowserRouter([
-  { path: '/sign-up', element: <SignUpPage /> },
-  { path: '/profile-setup', element: <ProfileSetupPage /> },
-  { path: '/login', element: <LoginPage /> },
-  { path: '/reset-password', element: <ResetPasswordPage /> },
-  { path: '/account-suspended', element: <AccountSuspendedPage /> },
-  { path: '/admin/login', element: <AdminLoginPage /> },
-  { path: '/agent/register', element: <AgentRegisterPage /> },
-  { path: '/agent/verify', element: <AgentVerifyPage /> },
-  { path: '/agent/login', element: <AgentLoginPage /> },
-  { path: '/agent/forgot-password', element: <AgentForgotPasswordPage /> },
-  { path: '/agent/reset-password', element: <AgentResetPasswordPage /> },
+  { path: '/sign-up', element: page(<SignUpPage />) },
+  { path: '/profile-setup', element: page(<ProfileSetupPage />) },
+  { path: '/login', element: page(<LoginPage />) },
+  { path: '/reset-password', element: page(<ResetPasswordPage />) },
+  { path: '/account-suspended', element: page(<AccountSuspendedPage />) },
+  { path: '/admin/login', element: page(<AdminLoginPage />) },
+  { path: '/agent/register', element: page(<AgentRegisterPage />) },
+  { path: '/agent/verify', element: page(<AgentVerifyPage />) },
+  { path: '/agent/login', element: page(<AgentLoginPage />) },
+  { path: '/agent/forgot-password', element: page(<AgentForgotPasswordPage />) },
+  { path: '/agent/reset-password', element: page(<AgentResetPasswordPage />) },
   {
     path: '/agent',
     element: (
       <RequireAgent>
-        <AgentLayout />
+        {page(<AgentLayout />)}
       </RequireAgent>
     ),
     children: [
-      { index: true, element: <AgentDashboardPage /> },
-      { path: 'listings', element: <AgentListingsPage /> },
-      { path: 'listings/new', element: <AgentAddListingPage /> },
-      { path: 'listings/:listingId/edit', element: <AgentEditListingPage /> },
-      { path: 'listings/:listingId/delete', element: <AgentDeleteListingPage /> },
-      { path: 'settings', element: <AgentSettingsPage /> },
+      { index: true, element: page(<AgentDashboardPage />) },
+      { path: 'listings', element: page(<AgentListingsPage />) },
+      { path: 'listings/new', element: page(<AgentAddListingPage />) },
+      { path: 'listings/:listingId/edit', element: page(<AgentEditListingPage />) },
+      { path: 'listings/:listingId/delete', element: page(<AgentDeleteListingPage />) },
+      { path: 'settings', element: page(<AgentSettingsPage />) },
     ],
   },
   {
     // Open to everyone, signed in or not. Only approved listings are ever returned.
     element: <AccommodationLayout />,
     children: [
-      { path: '/accommodation', element: <AccommodationPage /> },
-      { path: '/accommodation/:propertyId', element: <PropertyDetailsPage /> },
-      { path: '/privacy', element: <PrivacyPage /> },
-      { path: '/terms', element: <TermsPage /> },
-      { path: '/contact', element: <ContactPage /> },
+      { path: '/accommodation', element: page(<AccommodationPage />) },
+      { path: '/accommodation/:propertyId', element: page(<PropertyDetailsPage />) },
+      { path: '/privacy', element: page(<PrivacyPage />) },
+      { path: '/terms', element: page(<TermsPage />) },
+      { path: '/contact', element: page(<ContactPage />) },
     ],
   },
   {
@@ -96,14 +111,14 @@ export const router = createBrowserRouter([
       </RequireAdmin>
     ),
     children: [
-      { index: true, element: <AdminOverviewPage /> },
-      { path: 'students', element: <AdminStudentsPage /> },
-      { path: 'updates', element: <AdminUpdatesPage /> },
-      { path: 'campusly', element: <AdminCampuslyPage /> },
-      { path: 'accommodation', element: <AdminAccommodationPage /> },
-      { path: 'hod', element: <AdminHodPage /> },
-      { path: 'agents', element: <AdminAgentsPage /> },
-      { path: 'settings', element: <AdminSettingsPage /> },
+      { index: true, element: page(<AdminOverviewPage />) },
+      { path: 'students', element: page(<AdminStudentsPage />) },
+      { path: 'updates', element: page(<AdminUpdatesPage />) },
+      { path: 'campusly', element: page(<AdminCampuslyPage />) },
+      { path: 'accommodation', element: page(<AdminAccommodationPage />) },
+      { path: 'hod', element: page(<AdminHodPage />) },
+      { path: 'agents', element: page(<AdminAgentsPage />) },
+      { path: 'settings', element: page(<AdminSettingsPage />) },
     ],
   },
   {
@@ -114,37 +129,37 @@ export const router = createBrowserRouter([
       </RequireSession>
     ),
     children: [
-      { path: '/', element: <HomePage /> },
+      { path: '/', element: page(<HomePage />) },
       {
         path: '/my-profile',
-        element: <MyProfilePage />,
+        element: page(<MyProfilePage />),
       },
       {
         path: '/students',
-        element: <FindStudentsPage />,
+        element: page(<FindStudentsPage />),
       },
       {
         path: '/students/:studentId',
-        element: <StudentProfilePage />,
+        element: page(<StudentProfilePage />),
       },
-      { path: '/updates', element: <UpdatesPage /> },
-      { path: '/campus-map', element: <CampusMapPage /> },
-      { path: '/campusly', element: <CampuslyPage /> },
+      { path: '/updates', element: page(<UpdatesPage />) },
+      { path: '/campus-map', element: page(<CampusMapPage />) },
+      { path: '/campusly', element: page(<CampuslyPage />) },
       {
         path: '/settings',
-        element: <SettingsPage />,
+        element: page(<SettingsPage />),
       },
       {
         path: '/hod',
         element: (
           <RequireHod>
-            <HodDashboardPage />
+            {page(<HodDashboardPage />)}
           </RequireHod>
         ),
       },
       {
         path: '/hod/accept',
-        element: <HodAcceptPage />,
+        element: page(<HodAcceptPage />),
       },
     ],
   },

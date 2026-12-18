@@ -209,7 +209,7 @@ export default function ListingForm({ initial, submitLabel, cancelTo, disabled, 
                   type="file" accept="image/jpeg,image/png,image/webp" hidden
                   onChange={(e) => void addPhoto(index, e.target.files)}
                 />
-                {slot.item ? (src ? <img src={src} alt={`Property photo ${index + 1}`} className="h-32 w-full rounded-lg object-cover" /> : <div className="h-32 w-full rounded-lg bg-light-surface-container" />) : null}
+                {slot.item ? (src ? <img loading="lazy" decoding="async" src={src} alt={`Property photo ${index + 1}`} className="h-32 w-full rounded-lg object-cover" /> : <div className="h-32 w-full rounded-lg bg-light-surface-container" />) : null}
                 {slot.progress !== null ? (
                   <div className="flex flex-col gap-1">
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-light-outline-variant/40">

@@ -98,6 +98,7 @@ export type Database = {
           faculty: string | null
           full_name: string
           gender: string | null
+          campus: string | null
           hobbies: string[]
           id: string
           level: string | null
@@ -117,6 +118,7 @@ export type Database = {
           faculty?: string | null
           full_name: string
           gender?: string | null
+          campus?: string | null
           hobbies?: string[]
           id: string
           level?: string | null
@@ -135,6 +137,7 @@ export type Database = {
           faculty?: string | null
           full_name?: string
           gender?: string | null
+          campus?: string | null
           hobbies?: string[]
           id?: string
           level?: string | null
@@ -206,6 +209,7 @@ export type Database = {
           faculty: string | null
           full_name: string | null
           gender: string | null
+          campus: string | null
           hobbies: string[] | null
           id: string | null
           level: string | null
@@ -222,6 +226,7 @@ export type Database = {
           faculty?: string | null
           full_name?: never
           gender?: never
+          campus?: never
           hobbies?: never
           id?: string | null
           level?: string | null
@@ -237,6 +242,7 @@ export type Database = {
           faculty?: string | null
           full_name?: never
           gender?: never
+          campus?: never
           hobbies?: never
           id?: string | null
           level?: string | null
@@ -267,6 +273,7 @@ export type Database = {
       }
       search_student_directory: {
         Args: {
+          p_campus?: string
           p_department?: string
           p_faculty?: string
           p_gender?: string
@@ -286,6 +293,7 @@ export type Database = {
           faculty: string
           full_name: string
           gender: string
+          campus: string
           hobbies: string[]
           id: string
           level: string

@@ -2,6 +2,7 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react';
 import {
   AVATAR_TYPES,
+  CAMPUSES,
   COUNTRY_CODES,
   FACULTIES,
   FACULTY_DEPARTMENTS,
@@ -50,6 +51,8 @@ export function EditProfileForm({ profile, avatarUrl, whatsappNumber, onCancel, 
   const [faculty, setFaculty] = useState(profile.faculty ?? FACULTIES[0]);
   const [department, setDepartment] = useState(profile.department ?? '');
   const [level, setLevel] = useState(profile.level ?? LEVELS[0]);
+  // Empty for older profiles that have not chosen a campus yet. It must be chosen before saving.
+  const [campus, setCampus] = useState(profile.campus ?? '');
   const [bio, setBio] = useState(profile.bio ?? '');
   const [countryCode, setCountryCode] = useState(initialWhatsapp.countryCode);
   const [localNumber, setLocalNumber] = useState(initialWhatsapp.localNumber);
@@ -152,6 +155,11 @@ export function EditProfileForm({ profile, avatarUrl, whatsappNumber, onCancel, 
       return;
     }
 
+    if (!campus) {
+      setError('Choose your campus.');
+      return;
+    }
+
     if (!cleanBio) {
       setError('Write a short bio.');
       return;
@@ -186,6 +194,7 @@ export function EditProfileForm({ profile, avatarUrl, whatsappNumber, onCancel, 
         faculty,
         department,
         level,
+        campus,
         bio: cleanBio,
         hobbies,
         whatsappNumber: whatsapp,
@@ -206,7 +215,7 @@ export function EditProfileForm({ profile, avatarUrl, whatsappNumber, onCancel, 
       <div className="flex items-center gap-4">
         <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-light-outline-variant bg-light-surface-container">
           {photoPreview || avatarUrl ? (
-            <img src={photoPreview ?? avatarUrl ?? ''} alt="Profile photo" className="h-full w-full object-cover" />
+            <img loading="lazy" decoding="async" src={photoPreview ?? avatarUrl ?? ''} alt="Profile photo" className="h-full w-full object-cover" />
           ) : (
             <span className="material-symbols-outlined text-[28px] text-light-on-surface-variant" aria-hidden="true">
               person
@@ -275,6 +284,17 @@ export function EditProfileForm({ profile, avatarUrl, whatsappNumber, onCancel, 
         <label htmlFor="edit-level" className={labelClass}>Academic level <span className="text-light-error">*</span></label>
         <select id="edit-level" value={level} onChange={(e) => setLevel(e.target.value)} className={inputClass}>
           {LEVELS.map((item) => (
+            <option key={item} value={item}>{item}</option>
+          ))}
+        </select>
+      </div>
+
+      {/* Campus */}
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="edit-campus" className={labelClass}>Campus <span className="text-light-error">*</span></label>
+        <select id="edit-campus" value={campus} onChange={(e) => setCampus(e.target.value)} className={inputClass}>
+          <option value="">Select your campus</option>
+          {CAMPUSES.map((item) => (
             <option key={item} value={item}>{item}</option>
           ))}
         </select>

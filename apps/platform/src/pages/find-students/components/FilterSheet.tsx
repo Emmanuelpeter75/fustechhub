@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FACULTIES, FACULTY_DEPARTMENTS, GENDER_OPTIONS, LEVELS } from '../../../constants/academic';
+import { CAMPUSES, FACULTIES, FACULTY_DEPARTMENTS, GENDER_OPTIONS, LEVELS } from '../../../constants/academic';
 import { EMPTY_FILTERS, searchHobbyOptions, type HobbyOption, type StudentFilters } from '../../../services/studentDirectory';
 
 interface FilterSheetProps {
@@ -274,6 +274,31 @@ export function FilterSheet({ open, applied, onClose, onApply, onClearAll }: Fil
                     className={active ? CHIP_ACTIVE : CHIP_IDLE}
                   >
                     {gender}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 6. Campus: only the three campuses FUSTECH Epe students are hosted at */}
+          <div className="flex flex-col gap-2">
+            <FieldHeader
+              label="Campus"
+              showClear={!!draft.campus}
+              onClear={() => setDraft((prev) => ({ ...prev, campus: '' }))}
+            />
+            <div className="grid grid-cols-3 gap-2">
+              {CAMPUSES.map((campus) => {
+                const active = draft.campus === campus;
+                return (
+                  <button
+                    key={campus}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setDraft((prev) => ({ ...prev, campus: prev.campus === campus ? '' : campus }))}
+                    className={active ? CHIP_ACTIVE : CHIP_IDLE}
+                  >
+                    {campus}
                   </button>
                 );
               })}

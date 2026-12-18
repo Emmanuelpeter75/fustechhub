@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { StudentSummary } from '@fustechhub/shared';
 import { Icon, StateMessage } from '@fustechhub/ui';
+import { CampusBadge } from '../../components/CampusBadge';
 import { useAsyncData } from '../../hooks/useAsyncData';
 import { fetchFeaturedStudents } from '../../services/students';
 import { CarouselSkeleton } from './CarouselSkeleton';
@@ -25,7 +26,7 @@ function StudentCard({ student }: { student: StudentSummary }) {
     >
       <div className="flex items-center gap-3">
         {student.avatarUrl ? (
-          <img
+          <img loading="lazy" decoding="async"
             src={student.avatarUrl}
             alt={student.fullName}
             className="h-12 w-12 shrink-0 rounded-full object-cover"
@@ -45,7 +46,12 @@ function StudentCard({ student }: { student: StudentSummary }) {
           {details ? <p className="line-clamp-2 font-label text-label-md text-electric-blue">{details}</p> : null}
         </div>
       </div>
-      {student.gender && <span className="font-label text-label-md text-light-on-surface-variant">{student.gender}</span>}
+      {(student.gender || student.campus) && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {student.gender && <span className="font-label text-label-md text-light-on-surface-variant">{student.gender}</span>}
+          <CampusBadge campus={student.campus} />
+        </div>
+      )}
       {student.bio ? (
         <p className="line-clamp-3 font-body text-body-sm text-light-on-surface-variant">{student.bio}</p>
       ) : null}

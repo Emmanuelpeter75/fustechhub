@@ -9,9 +9,10 @@ function ListingCard({ listing }: { listing: AccommodationListing }) {
   const location = [listing.area, listing.travelNote].filter(Boolean).join(' · ');
 
   return (
-    <article className="flex w-72 shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-light-outline-variant bg-light-surface-container-lowest">
+    <article className="w-72 shrink-0 snap-start overflow-hidden rounded-2xl border border-light-outline-variant bg-light-surface-container-lowest transition-shadow hover:shadow-md focus-within:ring-2 focus-within:ring-electric-blue">
+      <Link to={`/accommodation/${listing.id}`} aria-label={`View details for ${listing.title}`} className="flex h-full flex-col rounded-2xl outline-none">
       {listing.coverImageUrl ? (
-        <img src={listing.coverImageUrl} alt={listing.title} className="h-40 w-full object-cover" />
+        <img src={listing.coverImageUrl} alt="" loading="lazy" decoding="async" className="h-40 w-full object-cover" />
       ) : (
         <div
           aria-hidden="true"
@@ -24,7 +25,7 @@ function ListingCard({ listing }: { listing: AccommodationListing }) {
       <div className="flex flex-col gap-3 p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="font-label text-label-md text-electric-blue">{listing.propertyType}</p>
+            {listing.propertyType ? <p className="font-label text-label-md text-electric-blue">{listing.propertyType}</p> : null}
             <h3 className="font-title text-title-md text-light-primary">{listing.title}</h3>
             {location ? (
               <p className="font-body text-body-sm text-light-on-surface-variant">{location}</p>
@@ -48,6 +49,7 @@ function ListingCard({ listing }: { listing: AccommodationListing }) {
           </ul>
         ) : null}
       </div>
+      </Link>
     </article>
   );
 }

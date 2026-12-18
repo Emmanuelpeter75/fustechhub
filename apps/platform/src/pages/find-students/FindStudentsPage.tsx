@@ -110,6 +110,9 @@ export default function FindStudentsPage() {
   if (filters.gender) {
     chips.push({ key: 'gender', label: filters.gender, onRemove: () => setFilters((f) => ({ ...f, gender: '' })) });
   }
+  if (filters.campus) {
+    chips.push({ key: 'campus', label: filters.campus, onRemove: () => setFilters((f) => ({ ...f, campus: '' })) });
+  }
   filters.hobbies.forEach((hobby) => {
     chips.push({
       key: `hobby-${hobby}`,

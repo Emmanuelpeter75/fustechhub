@@ -70,7 +70,7 @@ export default function AgentDashboardPage() {
                     const meta = STATUS_META[l.display_status];
                     return (
                       <li key={l.id} className="flex items-center gap-4 rounded-2xl border border-light-outline-variant bg-light-surface-container-lowest p-3">
-                        {cover ? <img src={cover} alt="" className="h-16 w-20 shrink-0 rounded-xl object-cover" /> : <div className="h-16 w-20 shrink-0 rounded-xl bg-light-surface-container" />}
+                        {cover ? <img loading="lazy" decoding="async" src={cover} alt="" className="h-16 w-20 shrink-0 rounded-xl object-cover" /> : <div className="h-16 w-20 shrink-0 rounded-xl bg-light-surface-container" />}
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-label text-label-lg text-light-primary">{l.title}</p>
                           <p className="truncate font-body text-body-sm text-light-on-surface-variant">{l.area} · {formatNaira(l.annual_price_naira)} / year</p>

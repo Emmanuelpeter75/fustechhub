@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useMyProfile } from '../../hooks/useMyProfile';
 import { notifyProfileChanged } from '../../lib/profileEvents';
 import { ShareButton } from '../../components/ShareButton';
+import { CampusBadge } from '../../components/CampusBadge';
 import { setAnonymousMode, setWhatsappVisible, signOutUser } from '../../services/account';
 import { AccountDetails } from './components/AccountDetails';
 import { EditProfileForm } from './components/EditProfileForm';
@@ -132,7 +133,7 @@ export default function MyProfilePage() {
           <div className="flex items-center gap-4">
             <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-light-outline-variant bg-light-surface-container">
               {avatarUrl ? (
-                <img src={avatarUrl} alt={profile.full_name} className="h-full w-full object-cover" />
+                <img loading="lazy" decoding="async" src={avatarUrl} alt={profile.full_name} className="h-full w-full object-cover" />
               ) : (
                 <span className="material-symbols-outlined text-[28px] text-light-on-surface-variant" aria-hidden="true">
                   person
@@ -144,8 +145,26 @@ export default function MyProfilePage() {
               {profile.username && (
                 <p className="font-body text-body-sm text-light-on-surface-variant">@{profile.username}</p>
               )}
+              <CampusBadge campus={profile.campus} />
             </div>
           </div>
+
+          {/* Profiles created before campuses were added must pick one. */}
+          {!profile.campus && (
+            <div role="status" className="flex flex-col gap-2 rounded-xl border border-warning/40 bg-light-surface-container-low p-3.5">
+              <p className="font-label text-label-md text-light-primary">Add your campus</p>
+              <p className="font-body text-body-sm text-light-on-surface-variant text-pretty">
+                Choose YABATECH, LASUED or LASU EPE so other students know where you are.
+              </p>
+              <button
+                type="button"
+                onClick={() => setIsEditing(true)}
+                className="w-fit rounded-full bg-electric-blue px-4 py-2 font-label text-label-md text-light-on-primary hover:bg-electric-blue-hover"
+              >
+                Choose campus
+              </button>
+            </div>
+          )}
 
           <div className="flex flex-col gap-1 rounded-xl bg-light-surface-container-low p-3.5">
             <p className="font-label text-label-md text-light-primary">{profile.faculty}</p>

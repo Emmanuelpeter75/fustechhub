@@ -62,7 +62,7 @@ function NavList({ pathname, onNavigate, onLogout }: { pathname: string; onNavig
 export function AgentBrandBlock() {
   return (
     <div className="flex items-center gap-3 border-b border-glass-border/30 px-5 py-5">
-      <img src="/logo.png" alt="" aria-hidden="true" className="h-9 w-9 shrink-0 rounded-lg object-contain" />
+      <img loading="lazy" decoding="async" src="/logo.png" alt="" aria-hidden="true" className="h-9 w-9 shrink-0 rounded-lg object-contain" />
       <div className="flex flex-col">
         <span className="font-headline text-title-md leading-tight text-light-on-primary">FUSTECHHub</span>
         <span className="font-label text-label-sm leading-tight text-sky-bright">Agent Portal</span>

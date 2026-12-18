@@ -1,5 +1,6 @@
 // apps/platform/src/pages/student-profile/StudentProfilePage.tsx (new)
 import { ShareButton } from '../../components/ShareButton';
+import { CampusBadge } from '../../components/CampusBadge';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useSession } from '../../hooks/useSession';
@@ -188,7 +189,7 @@ export default function StudentProfilePage() {
         <div className="relative z-10 -mt-11 flex flex-col items-center gap-3 px-5 pb-5 text-center">
           <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-4 border-light-surface-container-lowest bg-light-surface-container-low shadow-sm">
             {student.avatarUrl ? (
-              <img src={student.avatarUrl} alt={student.name} className="h-full w-full object-cover" />
+              <img loading="lazy" decoding="async" src={student.avatarUrl} alt={student.name} className="h-full w-full object-cover" />
             ) : student.isAnonymous ? (
               <span className="material-symbols-outlined text-[42px] text-light-outline" aria-hidden="true">person</span>
             ) : (
@@ -208,6 +209,7 @@ export default function StudentProfilePage() {
             {student.username && (
               <span className="font-body text-body-md text-light-secondary">@{student.username}</span>
             )}
+            {!student.isAnonymous && <CampusBadge campus={student.campus} className="mt-1" />}
           </div>
 
           {metaItems.length > 0 && (

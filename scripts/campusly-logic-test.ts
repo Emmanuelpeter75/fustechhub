@@ -245,9 +245,96 @@ test.after(() => server.close());
 test('Greetings skip searching; real questions show a specific search label', () => {
   for (const m of ['hi', 'Hello!', 'hey there', 'good morning', 'thanks', 'how are you?', 'who are you']) assert.equal(rag.isSmallTalk(m), true, m);
   for (const m of ['hi, what are the admission requirements for FUSTECH computer science?', 'What are the admission requirements?']) assert.equal(rag.isSmallTalk(m), false, m);
-  assert.equal(rag.searchLabel('any new announcements?', false), 'Searching published updates…');
+  assert.equal(rag.searchLabel('any new announcements?', false), 'Checking updates and announcements…');
   assert.equal(rag.searchLabel('cheap hostel near campus', false), 'Searching accommodation…');
-  assert.equal(rag.searchLabel('tell me about fees', false), 'Searching the FUSTECH website…');
+  assert.equal(rag.searchLabel('tell me about fees', false), 'Searching FUSTECH sources…');
   assert.equal(rag.searchLabel('x', true), 'Analysing uploaded file…');
   assert.ok(!rag.buildSystemPrompt([], [], false, true).includes('SOURCES:'));
+});
+
+// ---------------------------------------------------------------- source-independent answering (new)
+test('Loose keyword query keeps meaningful words and ignores filler', () => {
+  assert.equal(rag.keywordQuery('abeg wetin be the resumption date for new students?'), 'resumption or date or new or students');
+  assert.equal(rag.keywordQuery('?? the a'), '');
+});
+
+test('Retrieval searches every source with two keyword passes and no source filter', async () => {
+  const calls: string[] = [];
+  const row = (id: number, kind: string, trust: string, doc: string) => ({ chunk_id: id, document_id: doc, content: `c${id}`, title: `t${id}`, url: `u${id}`, source_name: 's', source_kind: kind, trust, category: null, published_at: null, retrieved_at: null, similarity: 0.3 });
+  const fake = { rpc: async (fn: string, args: Record<string, unknown>) => {
+    calls.push(fn === 'kb_keyword_chunks' ? `kw:${args.p_query}` : fn);
+    if (fn === 'kb_match_chunks') return { data: [row(1, 'official_website', 'official', 'a'), row(2, 'fustechhub', 'platform', 'b')], error: null };
+    return { data: args.p_query === 'resume' ? [row(3, 'manual', 'admin', 'c'), row(4, 'manual', 'admin', 'c'), row(5, 'manual', 'admin', 'c')] : [], error: null };
+  } };
+  routes['POST /embed'] = (_q, body, res) => { const n = (JSON.parse(body).input as string[]).length; res.writeHead(200).end(JSON.stringify({ data: Array.from({ length: n }, (_, i) => ({ index: i, embedding: new Array(8).fill(0.2) })) })); };
+  routes['POST /rerank'] = (_q, _b, res) => { res.writeHead(200).end(JSON.stringify({ rankings: [0, 1, 2, 3, 4].map((i) => ({ index: i, logit: 5 - i })) })); };
+  const { passages } = await rag.retrievePassages(fake, 'when resume');
+  assert.ok(calls.includes('kb_match_chunks') && calls.includes('kw:when resume') && calls.includes('kw:resume'));
+  const kinds = passages.map((p: { source_kind: string }) => p.source_kind);
+  assert.ok(kinds.includes('official_website') && kinds.includes('fustechhub') && kinds.includes('manual'));
+  assert.equal(passages.filter((p: { document_id: string }) => p.document_id === 'c').length, 2, 'at most two passages per document');
+});
+
+test('Update lookup always offers the newest updates, whatever words the question uses', async () => {
+  const db = { from: () => ({ select: () => ({ in: async () => ({ data: [], error: null }), order: () => ({ limit: async (n: number) => ({ data: n === 8 ? [{ id: 'a', title: 'T', body: 'b', event_at: null, created_at: '2026-12-10' }, { id: 'b', title: 'U', body: 'b', event_at: null, created_at: '2026-12-12' }] : [], error: null }) }) }) }) };
+  for (const q of ['what is going on at fustech school campus', 'tell me about the department', 'resumption?']) {
+    const found = await rag.findUpdateCandidates(db as never, [], q);
+    assert.deepEqual(found.map((f: { id: string }) => f.id), ['b', 'a'], q);
+  }
+});
+
+test('Live search is used only when stored knowledge is weak or fresh official facts are missing', () => {
+  const p = (trust: string, similarity: number) => ({ trust, similarity }) as never;
+  const upd = [{ id: 'u' }] as never;
+  assert.equal(rag.needsWebSearch('anything', [], []), true);
+  assert.equal(rag.needsWebSearch('anything', [p('official', 0.6)], []), false);
+  assert.equal(rag.needsWebSearch('what is the latest news', [p('platform', 0.6)], upd), true);
+  assert.equal(rag.needsWebSearch('what is the latest news', [p('official', 0.6)], upd), false);
+  assert.equal(rag.needsWebSearch('how do I add a listing', [], upd), false);
+  assert.equal(rag.isTimeSensitive('admission list 2026'), true);
+});
+
+test('Prompt labels each kind of source and carries the new answering rules', () => {
+  const base = { chunk_id: 1, document_id: 'd', content: 'text', title: 'T', url: 'https://x.test', source_name: 's', source_kind: 'official_website', category: null, published_at: '2026-12-01T00:00:00Z', retrieved_at: null, similarity: 0.5 };
+  const prompt = rag.buildSystemPrompt([{ ...base, trust: 'official' }, { ...base, trust: 'admin' }, { ...base, trust: 'external' }, { ...base, trust: 'platform' }] as never, [], false);
+  for (const label of ['OFFICIAL FUSTECH WEBSITE', 'ADMIN KNOWLEDGE', 'EXTERNAL WEB SOURCE', 'FUSTECHHUB PLATFORM']) assert.ok(prompt.includes(label), label);
+  assert.match(prompt, /useful partial answer/i); assert.match(prompt, /sources disagree/i); assert.match(prompt, /Never invent/i);
+  assert.ok(!/SCOPE:/.test(prompt));
+});
+
+test('Page reader output is cleaned and links are collected', () => {
+  const out = ing.parseReaderOutput('Title: Admissions\n\nURL Source: https://x.test/a\n\nMarkdown Content:\n# Admissions\nApply **now** via [portal](https://x.test/portal).\n![logo](https://x.test/l.png)\n');
+  assert.equal(out.title, 'Admissions');
+  assert.ok(out.text.includes('Apply now via portal.') && !out.text.includes('logo') && !out.text.includes('**'));
+  assert.deepEqual(out.links, ['https://x.test/portal']);
+});
+
+test('Grounded web answers keep text and https links only', async () => {
+  const web = await import('../supabase/functions/_shared/campusly/web.ts');
+  const out = web.parseGroundedResponse({ candidates: [{ content: { parts: [{ text: 'FUSTECH opened its first admission exercise for the 2026/2027 session, according to reports.' }] }, groundingMetadata: { groundingChunks: [{ web: { uri: 'https://news.test/a', title: 'News' } }, { web: { uri: 'http://bad.test', title: 'Bad' } }] } }] });
+  assert.equal(out?.sources.length, 1); assert.equal(web.webPassage(out as never).trust, 'external');
+  assert.equal(web.parseGroundedResponse({ candidates: [{ content: { parts: [{ text: 'short' }] } }] }), null);
+});
+
+test('Settings validation accepts live_search and rejects bad values', async () => {
+  const st = await import('../supabase/functions/_shared/campusly/settings.ts');
+  const ok = st.validateSettings({ enabled: true, maintenance_message: 'Back soon', daily_limit: 10, max_upload_mb: 4, live_search: false });
+  assert.equal(ok.ok && ok.value.live_search, false);
+  assert.equal(st.validateSettings({ enabled: true, maintenance_message: 'x', daily_limit: 0, max_upload_mb: 4 }).ok, false);
+  assert.equal(st.validateSettings({ enabled: true, maintenance_message: 'x', daily_limit: 5, max_upload_mb: 4 }).ok && true, true);
+});
+
+test('Admin knowledge: validates, stores under a knowledge: address, and edits in place', async () => {
+  const stored: Record<string, unknown>[] = [];
+  const db = { from: () => ({ select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }) }),
+    update: () => ({ eq: async () => ({ error: null }) }),
+    insert: (row: Record<string, unknown>) => { stored.push(row); return { select: () => ({ single: async () => ({ data: { id: 'doc1' }, error: null }) }) }; } }),
+    rpc: async () => ({ error: null }) };
+  routes['POST /embed'] = (_q, body, res) => { const n = (JSON.parse(body).input as string[]).length; res.writeHead(200).end(JSON.stringify({ data: Array.from({ length: n }, (_, i) => ({ index: i, embedding: new Array(8).fill(0.2) })) })); };
+  const src = { id: 's', slug: 'admin-knowledge', name: 'n', kind: 'manual', trust: 'admin', base_url: null, max_pages: 1 };
+  await assert.rejects(ing.saveKnowledge({} as never, src as never, { title: 'ab', text: 'x'.repeat(30) }), /title/i);
+  await assert.rejects(ing.saveKnowledge({} as never, src as never, { title: 'Resumption', text: 'short' }), /at least 20/i);
+  const saved = await ing.saveKnowledge(db as never, src as never, { title: 'Resumption date', text: 'Students resume on the first Monday of February.' });
+  assert.match(String(stored[0].url), /^knowledge:[0-9a-f-]{36}$/); assert.equal(saved.outcome, 'added');
+  assert.equal((stored[0].metadata as { text: string }).text.startsWith('Students resume'), true);
 });
