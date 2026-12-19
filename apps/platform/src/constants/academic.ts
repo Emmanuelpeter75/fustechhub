@@ -21,7 +21,7 @@ export const FACULTY_DEPARTMENTS: Record<string, readonly string[]> = {
     'Electrical and Electronics Engineering',
     'Mechanical Engineering',
   ],
-  'Faculty of Allied Health Sciences': [
+  'Faculty of Health Professions': [
     'Prosthetics and Orthotics',
     'Physiotherapy',
     'Occupational Therapy',
