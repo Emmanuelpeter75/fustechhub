@@ -40,6 +40,11 @@ type Turn = UserTurn | AssistantTurn;
 
 const cardClass = 'rounded-2xl border border-light-outline-variant bg-light-surface-container-lowest p-4';
 
+// Removes citation tags such as 【1†L1-L4】 that older replies may already contain.
+function cleanCitations(text: string): string {
+  return text.replace(/【[^】]*】/g, '');
+}
+
 function formatDate(iso: string): string {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -118,7 +123,7 @@ export default function CampuslyPage() {
     const finalMessage = message || 'Please explain this attached file.';
     const history: HistoryTurn[] = turns
       .filter((t): t is UserTurn | (AssistantTurn & { state: 'done' }) => t.role === 'user' || (t.role === 'assistant' && t.state === 'done' && !!t.text))
-      .map((t) => ({ role: t.role, text: t.text }));
+      .map((t) => ({ role: t.role, text: cleanCitations(t.text) }));
     const userId = idRef.current++;
     const assistantId = idRef.current++;
     requestsRef.current.set(assistantId, { message: finalMessage, attachment, history });
@@ -301,6 +306,9 @@ export default function CampuslyPage() {
               : `${left} of ${quota.limit} questions left today`}
           </p>
         ) : null}
+        <p className="px-1 text-center font-body text-body-sm text-light-on-surface-variant text-pretty">
+          Campusly AI can make mistakes. Please double-check important information, such as admission requirements, fees and deadlines, with the official FUSTECH channels.
+        </p>
       </div>
     </div>
   );
@@ -355,7 +363,7 @@ function AssistantBubble({ turn, onRetry, busy }: { turn: AssistantTurn; onRetry
         <span className="material-symbols-outlined text-[18px] text-electric-blue" aria-hidden="true">auto_awesome</span>
         <h2 className="font-headline text-title-md text-light-primary">Campusly AI</h2>
       </div>
-      <MiniMarkdown text={turn.text} />
+      <MiniMarkdown text={cleanCitations(turn.text)} />
 
       {turn.state === 'done' && meta && !meta.smallTalk ? (
         <>

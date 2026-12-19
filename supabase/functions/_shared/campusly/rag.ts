@@ -265,6 +265,7 @@ export function buildSystemPrompt(passages: Passage[], updates: UpdateCandidate[
     '- If sources disagree, do not blend them into one fact. Say they differ, prefer the more authoritative and more recent source, and mention both with their dates.',
     '- For "latest" or "recent" questions, order by the dates shown and say the date of each item.',
     '- Mention the source name and, when a web address is shown for a source you used, include that address so the student can open it.',
+    '- Never add citation markers or reference codes such as 【1†L1-L4】 or [1] to your answer. Name the source in plain words instead.',
     'SAFEGUARDS (never break these):',
     '- Never invent fees, dates, deadlines, cut-off marks, requirements, names, contacts or links. If a detail is not in the sources, say it was not found. Never present a guess as fact.',
     '- Admissions, fees, results and academic rules matter to students, so for these be careful and suggest confirming on the official FUSTECH channels.',
@@ -286,11 +287,21 @@ export function buildSystemPrompt(passages: Passage[], updates: UpdateCandidate[
     .join('\n');
 }
 
+// ---------------------------------------------------------------- citation tags
+// Some models add citation tags such as 【1†L1-L4】 to answers. Students should never see them.
+// Sources are already named in the answer, so the tags are removed.
+const CITATION_TAG = /【[^】]*】/g;
+
+export function stripCitationTags(text: string): string {
+  return text.replace(CITATION_TAG, '');
+}
+
 // ---------------------------------------------------------------- trailer filter
 /**
  * Passes text through but withholds the metadata trailer (everything from META_MARKER on).
  * It also holds back a tail that could be the start of the marker, so a marker split across
- * two chunks never leaks to the student.
+ * two chunks never leaks to the student. Citation tags are removed the same way, and an
+ * unfinished tag at the end of a chunk is held back until its closing bracket arrives.
  */
 export class TrailerFilter {
   private pending = '';
@@ -309,7 +320,7 @@ export class TrailerFilter {
       this.trailer = this.pending.slice(at + META_MARKER.length);
       const out = this.pending.slice(0, at);
       this.pending = '';
-      return out;
+      return stripCitationTags(out);
     }
     // Keep the longest suffix that is a prefix of the marker.
     let keep = 0;
@@ -319,14 +330,20 @@ export class TrailerFilter {
         break;
       }
     }
-    const out = this.pending.slice(0, this.pending.length - keep);
+    let out = this.pending.slice(0, this.pending.length - keep);
     this.pending = this.pending.slice(this.pending.length - keep);
-    return out;
+    // An opening bracket without its closing bracket yet: hold it back with the text after it.
+    const open = out.lastIndexOf('【');
+    if (open >= 0 && !out.includes('】', open)) {
+      this.pending = out.slice(open) + this.pending;
+      out = out.slice(0, open);
+    }
+    return stripCitationTags(out);
   }
 
   /** Call at the end. Returns any held text (not part of a marker) and the parsed metadata. */
   finish(): { tail: string; meta: { updates: string[]; sources: number[] } } {
-    const tail = this.inTrailer ? '' : this.pending;
+    const tail = this.inTrailer ? '' : stripCitationTags(this.pending).replace(/【[^】]*$/, '');
     this.pending = '';
     let meta = { updates: [] as string[], sources: [] as number[] };
     const start = this.trailer.indexOf('{');
