@@ -200,7 +200,7 @@ export default function StudentProfilePage() {
           </div>
 
           <ShareButton
-            url={`${window.location.origin}/students/${studentId}`}
+            url={`${window.location.origin}/share/student/${studentId}`}
             title={`${student.name} on FUSTECHHub`}
             className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-primary"
           />

@@ -55,3 +55,6 @@ verify_jwt = false
 
 [functions.share-image]
 verify_jwt = false
+
+[functions.share-meta]
+verify_jwt = false

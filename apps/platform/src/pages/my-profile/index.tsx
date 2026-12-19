@@ -123,7 +123,7 @@ export default function MyProfilePage() {
             My Profile
           </h1>
           <ShareButton
-            url={`${window.location.origin}/students/${session.user.id}`}
+            url={`${window.location.origin}/share/student/${session.user.id}`}
             title="My FUSTECHHub profile"
             className="flex h-10 w-10 items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-primary"
           />

@@ -112,7 +112,7 @@ export default function AgentListingsPage() {
                     )}
                     {l.display_status === 'published' ? (
                       <ShareButton
-                        url={`${window.location.origin}/accommodation/${l.id}`}
+                        url={`${window.location.origin}/share/listing/${l.id}`}
                         title={l.title}
                         label="Share"
                         className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-light-outline-variant px-3 py-2 font-label text-label-sm text-light-primary hover:bg-light-surface-container-low"
