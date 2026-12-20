@@ -4,7 +4,7 @@
 //   ?type=listing&id=<listing id>      -> the FIRST photo of a PUBLISHED accommodation listing
 // If there is no image, it returns 404 and the worker uses the default preview image instead.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { createPresignedReadUrl } from '../_shared/storage.ts';
+import { createMediaUrl } from '../_shared/storage.ts';
 
 Deno.serve(async (req) => {
   const params = new URL(req.url).searchParams;
@@ -33,13 +33,6 @@ Deno.serve(async (req) => {
 
   if (!key || !key.startsWith(prefix)) return new Response('Not found', { status: 404 });
 
-  const upstream = await fetch(await createPresignedReadUrl(key));
-  if (!upstream.ok || !upstream.body) return new Response('Not found', { status: 404 });
-
-  return new Response(upstream.body, {
-    headers: {
-      'Content-Type': upstream.headers.get('Content-Type') ?? 'image/jpeg',
-      'Cache-Control': 'public, max-age=86400',
-    },
-  });
+  // Send the link preview to the media proxy, so the file is served through Cloudflare.
+  return Response.redirect(await createMediaUrl(key), 302);
 });

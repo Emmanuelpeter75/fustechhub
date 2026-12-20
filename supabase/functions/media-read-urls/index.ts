@@ -2,7 +2,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { getAuthenticatedUser } from '../_shared/auth.ts';
-import { createPresignedReadUrl } from '../_shared/storage.ts';
+import { createMediaUrl } from '../_shared/storage.ts';
 
 const MAX_KEYS = 50;
 const AVATAR_PREFIX = 'avatars/';
@@ -108,7 +108,7 @@ Deno.serve(async (req) => {
   const urls: Record<string, string> = {};
   await Promise.all(
     [...new Set(visibleKeys)].map(async (key) => {
-      urls[key] = await createPresignedReadUrl(key);
+      urls[key] = await createMediaUrl(key);
     }),
   );
 

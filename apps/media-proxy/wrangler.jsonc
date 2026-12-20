@@ -1,0 +1,9 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fustechhub-media",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-13",
+  "routes": [
+    { "pattern": "media.enovoxtech.com/*", "zone_name": "enovoxtech.com" }
+  ]
+}
