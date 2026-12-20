@@ -16,3 +16,4 @@ on conflict (slug) do nothing;
 
 alter table public.campusly_settings
   add column if not exists live_search boolean not null default true;
+;
