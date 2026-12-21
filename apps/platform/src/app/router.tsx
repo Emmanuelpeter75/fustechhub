@@ -33,6 +33,8 @@ const AdminAgentsPage = lazy(() => import('../pages/admin/AdminAgentsPage'));
 const PrivacyPage = lazy(() => import('../pages/legal/PrivacyPage'));
 const TermsPage = lazy(() => import('../pages/legal/TermsPage'));
 const ContactPage = lazy(() => import('../pages/legal/ContactPage'));
+const AboutPage = lazy(() => import('../pages/about/AboutPage'));
+const FaqPage = lazy(() => import('../pages/faq/FaqPage'));
 const CampuslyPage = lazy(() => import('../pages/campusly'));
 const SettingsPage = lazy(() => import('../pages/settings'));
 const AdminLoginPage = lazy(() => import('../pages/admin/AdminLoginPage'));
@@ -101,6 +103,8 @@ export const router = createBrowserRouter([
       { path: '/privacy', element: page(<PrivacyPage />) },
       { path: '/terms', element: page(<TermsPage />) },
       { path: '/contact', element: page(<ContactPage />) },
+      { path: '/about', element: page(<AboutPage />) },
+      { path: '/faq', element: page(<FaqPage />) },
     ],
   },
   {

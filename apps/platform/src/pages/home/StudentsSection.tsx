@@ -5,6 +5,7 @@ import { CampusBadge } from '../../components/CampusBadge';
 import { useAsyncData } from '../../hooks/useAsyncData';
 import { fetchFeaturedStudents } from '../../services/students';
 import { CarouselSkeleton } from './CarouselSkeleton';
+import { Carousel } from '../../components/Carousel';
 
 function getInitials(name: string): string {
   return name
@@ -91,11 +92,11 @@ export function StudentsSection() {
           description="Student profiles appear here once students make their profiles discoverable."
         />
       ) : (
-        <div className="-mx-4 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-4 pb-2">
+        <Carousel>
           {students.map((student) => (
             <StudentCard key={student.id} student={student} />
           ))}
-        </div>
+        </Carousel>
       )}
 
       <Link

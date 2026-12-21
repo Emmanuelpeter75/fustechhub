@@ -5,6 +5,7 @@ import { useSignedUrls } from '../../hooks/useSignedUrls';
 import { previewText } from '../../lib/richText';
 import { formatDate } from '../../lib/ui';
 import { fetchUpdates, PUBLISHER_LABEL } from '../../services/updates';
+import { Carousel } from '../../components/Carousel';
 
 const NEW_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
 const loadLatest = () => fetchUpdates(undefined, 6);
@@ -27,7 +28,7 @@ export function LatestUpdatesSection() {
         </p>
       </div>
 
-      <div className="-mx-4 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-4 pb-2">
+      <Carousel>
         {data.map((item) => {
           const isNew = Date.now() - new Date(item.created_at).getTime() < NEW_WINDOW_MS;
           const cover = item.cover_image_key ? covers[item.cover_image_key] : undefined;
@@ -52,7 +53,7 @@ export function LatestUpdatesSection() {
             </Link>
           );
         })}
-      </div>
+      </Carousel>
 
       <Link to="/updates" className="inline-flex items-center gap-1.5 self-start font-label text-label-lg text-electric-blue hover:text-electric-blue-hover">
         <span>See all updates</span>

@@ -4,6 +4,7 @@ import { Icon, StateMessage } from '@fustechhub/ui';
 import { useAsyncData } from '../../hooks/useAsyncData';
 import { fetchFeaturedAccommodation } from '../../services/accommodation';
 import { CarouselSkeleton } from './CarouselSkeleton';
+import { Carousel } from '../../components/Carousel';
 
 function ListingCard({ listing }: { listing: AccommodationListing }) {
   const location = [listing.area, listing.travelNote].filter(Boolean).join(' · ');
@@ -84,11 +85,11 @@ export function AccommodationSection() {
           description="Available student apartments will appear here once they are listed."
         />
       ) : (
-        <div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2">
+        <Carousel gap="gap-4">
           {listings.map((listing) => (
             <ListingCard key={listing.id} listing={listing} />
           ))}
-        </div>
+        </Carousel>
       )}
 
       <Link

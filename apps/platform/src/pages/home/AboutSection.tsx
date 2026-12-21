@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+
 export function AboutSection() {
   return (
     <section
@@ -13,6 +15,12 @@ export function AboutSection() {
           connect with fellow students, find accommodation, explore campus locations, access useful university
           information and chat with Campusly AI — all in one place.
         </p>
+        <Link
+          to="/about"
+          className="mt-1 inline-flex w-fit rounded-full bg-electric-blue px-5 py-2.5 font-label text-label-lg text-light-on-primary hover:bg-electric-blue-hover"
+        >
+          Learn More
+        </Link>
       </div>
     </section>
   );

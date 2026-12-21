@@ -46,6 +46,8 @@ export function AccommodationLayout() {
             Disclaimer: FUSTECHHub is an independent digital platform created for students of the Federal University of Science and Technology, Epe (FUSTECH). It is not an official university website.
           </p>
           <nav aria-label="Legal" className="flex gap-4 font-label text-label-md text-light-on-primary">
+            <Link to="/about" className="hover:underline">About</Link>
+            <Link to="/faq" className="hover:underline">FAQ</Link>
             <Link to="/contact" className="hover:underline">Contact</Link>
             <Link to="/privacy" className="hover:underline">Privacy</Link>
             <Link to="/terms" className="hover:underline">Terms</Link>
