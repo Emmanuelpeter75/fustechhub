@@ -43,7 +43,8 @@ const FEATURES = [
 ];
 
 const BUILT = [
-  'FUSTECHHub is an independent student initiative built by a FUSTECH student who understands the importance of connection, information, and community.',
+  'FUSTECHHub is an independent student initiative built by Emmanuel Peter, a FUSTECH student, tech entrepreneur and student innovator passionate about using technology to improve student life.',
+  'He understands the importance of connection, information, and community, and created FUSTECHHub to help students connect, access useful information, discover opportunities, and build a stronger campus community.',
   "It's not just about creating another website. It's about building something useful for the people sharing the same university journey.",
   'We want FUSTECHHub to grow with its students, improve through their feedback, and become a platform that genuinely makes student life easier.',
 ];
