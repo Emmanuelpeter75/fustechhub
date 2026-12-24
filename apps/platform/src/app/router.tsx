@@ -51,6 +51,7 @@ const AccountSuspendedPage = lazy(() => import('../pages/account-suspended/Accou
 const SignUpPage = lazy(() => import('../pages/sign-up/SignUpPage'));
 const ProfileSetupPage = lazy(() => import('../pages/profile-setup/ProfileSetupPage'));
 const LoginPage = lazy(() => import('../pages/login/LoginPage'));
+const ConsentPage = lazy(() => import('../pages/oauth/ConsentPage'));
 const ResetPasswordPage = lazy(() => import('../pages/reset-password/ResetPasswordPage'));
 const FindStudentsPage = lazy(() => import('../pages/find-students/FindStudentsPage'));
 const StudentProfilePage = lazy(() => import('../pages/student-profile/StudentProfilePage'));
@@ -70,6 +71,7 @@ export const router = createBrowserRouter([
   { path: '/sign-up', element: page(<SignUpPage />) },
   { path: '/profile-setup', element: page(<ProfileSetupPage />) },
   { path: '/login', element: page(<LoginPage />) },
+  { path: '/oauth/consent', element: page(<ConsentPage />) },
   { path: '/reset-password', element: page(<ResetPasswordPage />) },
   { path: '/account-suspended', element: page(<AccountSuspendedPage />) },
   { path: '/admin/login', element: page(<AdminLoginPage />) },

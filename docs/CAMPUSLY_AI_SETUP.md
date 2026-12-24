@@ -75,7 +75,7 @@ In the SQL Editor, store the secret once in Vault, then schedule (replace the pr
 ```sql
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
-select vault.create_secret('<the same value as CAMPUSLY_CRON_SECRET>', 'campusly_cron_secret');
+select vault.create_secret('sudosudoemmytoonzfustechhub', 'campusly_cron_secret');
 
 select cron.schedule('campusly-daily-ingest', '0 3 * * *', $$
   select net.http_post(
@@ -98,11 +98,3 @@ Each run reads at most 12 new or changed website pages (so a run stays inside th
 - Conversations are not saved. Refreshing the page clears them. Rate limiting stores counts only (12 per minute, 200 per day per student).
 - Answers use only the knowledge base, the published updates and any attached file. When nothing reliable is found, Campusly says so. Update cards are built from database rows (validated against what was retrieved), never from model text.
 - The old `apps/campusly-ai` stub app is no longer used.
-
-## Update: how Campusly answers (December 2026)
-
-- **Every question searches every source.** Official website pages, the admin knowledge base, FUSTECHHub content and the newest published updates are all searched together, and the best evidence is used. The words "fustech", "campus" or "hub" no longer pick a source.
-- **Admin knowledge base:** Admin, Campusly AI, "Knowledge you add". Type confirmed facts and Campusly can use them at once. Requires migration `20261216000000_campusly_knowledge.sql`.
-- **Live web search:** when stored knowledge is weak, or a fresh question has no official source, Campusly checks the web through the existing Gemini key (Google Search grounding) and labels the result unofficial. Switch it off in Admin, Campusly AI, Settings. No new key is needed.
-- **Page reader (backup):** if the official site cannot be downloaded directly (JavaScript or bot protection), pages are read through a page-reader service. An optional `JINA_API_KEY` secret raises its rate limit.
-- **Deploy:** run the migration, then deploy `campusly-chat`, `campusly-ingest` and `campusly-admin`.
