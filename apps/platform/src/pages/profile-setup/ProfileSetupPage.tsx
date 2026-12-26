@@ -54,6 +54,19 @@ function usernameProblem(status: UsernameStatus): string | null {
   }
 }
 
+const FIELD_ORDER: { key: string; id: string }[] = [
+  { key: 'avatar', id: 'profile-photo' },
+  { key: 'username', id: 'setup-username' },
+  { key: 'faculty', id: 'setup-faculty' },
+  { key: 'department', id: 'setup-department' },
+  { key: 'level', id: 'setup-level' },
+  { key: 'gender', id: 'setup-gender' },
+  { key: 'campus', id: 'setup-campus' },
+  { key: 'bio', id: 'setup-bio' },
+  { key: 'whatsapp', id: 'setup-whatsapp' },
+  { key: 'hobbies', id: 'setup-hobbies' },
+];
+
 const USERNAME_FEEDBACK: Record<UsernameStatus, { text: string; tone: string }> = {
   idle: { text: '', tone: '' },
   checking: { text: 'Checking availability…', tone: 'text-light-on-surface-variant' },
@@ -242,6 +255,16 @@ export default function ProfileSetupPage() {
     const validation = validate();
     setErrors(validation);
 
+    const firstMissing = FIELD_ORDER.find((field) => validation[field.key]);
+    if (firstMissing) {
+      const missingCount = FIELD_ORDER.filter((field) => validation[field.key]).length;
+      setSubmitError(`Please complete ${missingCount} ${missingCount === 1 ? 'section' : 'sections'} marked in red below.`);
+      const target = document.getElementById(firstMissing.id);
+      target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      (target?.querySelector<HTMLElement>('input, select, textarea, button'))?.focus();
+      return;
+    }
+
     const whatsappNumber = buildWhatsappNumber(countryCode, whatsapp);
     if (Object.keys(validation).length > 0 || !avatarFile || !whatsappNumber) return;
 
@@ -352,7 +375,7 @@ export default function ProfileSetupPage() {
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6" noValidate>
         {/* Profile photo (required) */}
-        <section className="flex items-center gap-4">
+        <section id="profile-photo" className="flex items-center gap-4">
           <div className="w-20 h-20 rounded-full bg-light-surface-container border border-light-outline-variant flex items-center justify-center overflow-hidden shrink-0">
             {avatarPreview ? (
               <img loading="lazy" decoding="async" src={avatarPreview} alt="Profile preview" className="w-full h-full object-cover" />
@@ -474,7 +497,7 @@ export default function ProfileSetupPage() {
           </div>
 
 
-          <div className="flex flex-col gap-1.5">
+          <div id="setup-gender" className="flex flex-col gap-1.5">
             <span className={labelClass}>
               Gender <span className="text-light-error">*</span>
             </span>
@@ -578,7 +601,7 @@ export default function ProfileSetupPage() {
         </section>
 
         {/* Hobbies (optional, free text, max 5) */}
-        <section className="flex flex-col gap-3 pt-2 border-t border-light-outline-variant/60">
+        <section id="setup-hobbies" className="flex flex-col gap-3 pt-2 border-t border-light-outline-variant/60">
           <div className="flex flex-col gap-0.5">
             <h2 className="font-headline text-headline-sm text-light-primary">Your hobbies &amp; interests</h2>
             <p className="font-body text-body-sm text-light-on-surface-variant text-pretty">
