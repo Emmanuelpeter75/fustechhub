@@ -24,12 +24,13 @@ export default function ConsentPage() {
   const location = useLocation();
   const { session, isLoading } = useSession();
   const authorizationId = params.get('authorization_id') ?? '';
+  const userId = session?.user.id ?? null;
   const [details, setDetails] = useState<Details | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (isLoading || !session) return;
+    if (isLoading || !userId) return;
     if (!authorizationId) {
       setError('This sign-in link is incomplete. Please go back to the app and try again.');
       return;
@@ -39,7 +40,7 @@ export default function ConsentPage() {
     supabase.auth.oauth.getAuthorizationDetails(authorizationId).then(({ data, error: loadError }) => {
       if (!active) return;
       if (loadError || !data) {
-        setError('This sign-in request could not be loaded. Please go back to the app and try again.');
+        setError(`This sign-in request could not be loaded. Please go back to the app and try again. (${loadError?.message ?? 'no details returned'})`);
         return;
       }
       if ('redirect_url' in data) {
@@ -58,7 +59,7 @@ export default function ConsentPage() {
     return () => {
       active = false;
     };
-  }, [isLoading, session, authorizationId]);
+  }, [isLoading, userId, authorizationId]);
 
   async function decide(approve: boolean) {
     if (!details) return;
