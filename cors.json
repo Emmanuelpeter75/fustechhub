@@ -2,6 +2,7 @@
   {
     "corsRuleName": "fustechhub-web",
     "allowedOrigins": [
+      "https://fustechhub.com.ng",
       "https://fustechhub.enovoxtech.workers.dev",
       "http://localhost:5173"
     ],
