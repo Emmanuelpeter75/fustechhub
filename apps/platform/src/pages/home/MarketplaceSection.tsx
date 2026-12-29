@@ -96,7 +96,13 @@ export function MarketplaceSection() {
           </a>
         </>
       ) : (
-        <div className="flex items-center gap-4 rounded-2xl border border-light-outline-variant bg-light-surface-container-low p-4">
+        <a
+          href={MARKETPLACE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Visit the FUSTECHHub Marketplace"
+          className="flex items-center gap-4 rounded-2xl border border-light-outline-variant bg-light-surface-container-low p-4 transition-colors duration-state-change hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-blue"
+        >
           <span
             aria-hidden="true"
             className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-sky-tint text-electric-blue"
@@ -109,7 +115,7 @@ export function MarketplaceSection() {
               Discover calculators, lab coats, and room essentials from peers — launching soon.
             </p>
           </div>
-        </div>
+        </a>
       )}
     </section>
   );
