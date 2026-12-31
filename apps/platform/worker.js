@@ -24,6 +24,18 @@ function page({ url, target, meta, image, card }) {
 <body><p><a href="${esc(target)}">Open on FUSTECHHub</a></p><script>location.replace(${JSON.stringify(target)});</script></body></html>`;
 }
 
+// Checks that the preview image really loads (following redirects) before the page points to it.
+async function imageLoads(src) {
+  try {
+    const res = await fetch(src, { redirect: 'follow' });
+    const type = res.headers.get('content-type') || '';
+    res.body?.cancel();
+    return res.ok && type.startsWith('image/');
+  } catch {
+    return false;
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -53,9 +65,12 @@ export default {
     }
 
     // Updates use their cover, listings their first photo. Students and anything without an image use the default.
-    const hasImage = (route.kind === 'update' || route.kind === 'listing') && meta.hasImage;
+    // The image is only used if it actually loads. If it fails, the default image is used instead.
+    const wantsImage = (route.kind === 'update' || route.kind === 'listing') && meta.hasImage;
     const imageParams = route.kind === 'listing' ? `type=listing&id=${id}` : `id=${id}`;
-    const image = hasImage ? `${env.SUPABASE_URL}/functions/v1/share-image?${imageParams}` : `${url.origin}/og-image.png`;
+    const imageSrc = wantsImage ? `${env.SUPABASE_URL}/functions/v1/share-image?${imageParams}` : null;
+    const hasImage = imageSrc ? await imageLoads(imageSrc) : false;
+    const image = hasImage ? imageSrc : `${url.origin}/og-image.png`;
     const card = hasImage ? 'summary_large_image' : 'summary';
 
     return new Response(page({ url, target, meta: route.kind === 'update' ? { ...meta, description: meta.description || 'Read this update on FUSTECHHub.' } : meta, image, card }), {
